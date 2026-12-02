@@ -20,3 +20,4 @@ Not decided yet.
 
 ## Progress
 - 2026-12-03: Created Expo starter app (SDK 58), web preview working.
+- 2026-12-03: Uploaded to private GitHub repo https://github.com/rathan-code/MyApp (branch `main`).
