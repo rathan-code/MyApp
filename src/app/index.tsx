@@ -1,98 +1,127 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, router } from 'expo-router';
+import { View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { StatusBadge } from '@/components/status-badge';
+import { Badge, Button, Card, ErrorBox, Loading, Row, Screen, Section, Text } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { formatDays, formatTime } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+import type { Batch, JoinStatus } from '@/lib/types';
+import { must, useLoad } from '@/lib/use-load';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+type Membership = {
+  id: string;
+  full_name: string;
+  status: JoinStatus;
+  academy: { name: string } | null;
+  batch: Pick<Batch, 'name' | 'days' | 'start_time' | 'end_time'> | null;
+};
+
+const MEMBERSHIP_FIELDS = 'id, full_name, status, academy:academies(name), batch:batches(name, days, start_time, end_time)';
+
+export default function Home() {
+  const { profile, session, signOut } = useAuth();
+  const uid = session!.user.id;
+
+  const { data, loading, error } = useLoad(async () => {
+    const academies = must(await supabase.from('academies').select('id, name, code').eq('owner_id', uid).order('created_at'));
+    const ids = academies.map((a) => a.id);
+    const pending = ids.length
+      ? must(await supabase.from('students').select('academy_id').eq('status', 'pending').in('academy_id', ids))
+      : [];
+    const classes = must(
+      await supabase.from('students').select(MEMBERSHIP_FIELDS).eq('user_id', uid).neq('status', 'rejected').returns<Membership[]>(),
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+    const links = must(
+      await supabase.from('guardians').select(`student:students(${MEMBERSHIP_FIELDS})`).eq('user_id', uid).returns<{ student: Membership | null }[]>(),
+    );
+    const children = links.map((l) => l.student).filter((s): s is Membership => !!s && s.status !== 'rejected');
+    return {
+      academies: academies.map((a) => ({ ...a, pending: pending.filter((p) => p.academy_id === a.id).length })),
+      classes,
+      children,
+    };
+  });
+
+  const role = profile?.primary_role;
+  const actions = [
+    { key: 'owner', title: 'Create an academy', onPress: () => router.push('/academy/new') },
+    { key: 'student', title: 'Join an academy', onPress: () => router.push({ pathname: '/join', params: { mode: 'self' } }) },
+    { key: 'parent', title: 'Add my child', onPress: () => router.push({ pathname: '/join', params: { mode: 'child' } }) },
+  ].sort((a, b) => (a.key === role ? -1 : b.key === role ? 1 : 0));
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <>
+      <Stack.Screen options={{ headerRight: () => <Button title="Sign out" kind="ghost" small onPress={signOut} /> }} />
+      {loading ? (
+        <Loading />
+      ) : (
+        <Screen>
+          <Text variant="title">Hi, {profile?.full_name.split(' ')[0]}</Text>
+          <ErrorBox message={error} />
+
+          {data && data.academies.length > 0 && (
+            <Section title="Your academies">
+              {data.academies.map((a) => (
+                <Card key={a.id} onPress={() => router.push(`/academy/${a.id}`)}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text variant="heading">{a.name}</Text>
+                    {a.pending > 0 && <Badge tone="warning" label={`${a.pending} to approve`} />}
+                  </Row>
+                  <Text muted>Code {a.code}</Text>
+                </Card>
+              ))}
+            </Section>
+          )}
+
+          {data && data.classes.length > 0 && (
+            <Section title="Your classes">
+              {data.classes.map((m) => (
+                <MembershipCard key={m.id} m={m} />
+              ))}
+            </Section>
+          )}
+
+          {data && data.children.length > 0 && (
+            <Section title="Your children">
+              {data.children.map((m) => (
+                <MembershipCard key={m.id} m={m} showName />
+              ))}
+            </Section>
+          )}
+
+          {data && !data.academies.length && !data.classes.length && !data.children.length && (
+            <Text muted>
+              {role === 'owner'
+                ? 'Start by creating your academy. You will get a code to share with students.'
+                : 'Ask your academy for its 6-letter code, then join below.'}
+            </Text>
+          )}
+
+          <View style={{ gap: 12 }}>
+            {actions.map((a, i) => (
+              <Button key={a.key} title={a.title} kind={i === 0 ? 'primary' : 'secondary'} onPress={a.onPress} />
+            ))}
+          </View>
+        </Screen>
+      )}
+    </>
   );
 }
 
-export default function HomeScreen() {
+function MembershipCard({ m, showName }: { m: Membership; showName?: boolean }) {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Card onPress={() => router.push(`/student/${m.id}`)}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text variant="heading">{showName ? m.full_name : m.academy?.name}</Text>
+        <StatusBadge status={m.status} />
+      </Row>
+      {showName && <Text>{m.academy?.name}</Text>}
+      {m.batch && (
+        <Text muted>
+          {m.batch.name} Â· {formatDays(m.batch.days)} Â· {formatTime(m.batch.start_time)}
+        </Text>
+      )}
+    </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});

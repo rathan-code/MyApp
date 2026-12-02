@@ -8,8 +8,17 @@ Android app (also runs on iPhone and web) built with Expo / React Native.
 - Web preview: `npx expo start --web` (opens at http://localhost:8081)
 
 ## Project layout
-- `src/app/` - screens (Expo Router: each file is a screen/route)
+- `src/app/` - screens (Expo Router: each file is a screen/route). Route guards in `src/app/_layout.tsx` (Stack.Protected: sign-in -> onboarding -> app)
+- `src/lib/` - Supabase client (`supabase.ts`), auth context (`auth.tsx`), `useLoad` data hook, formatting helpers, types
+- `src/components/ui.tsx` - shared UI kit (Screen, Text, Button, Field, Card, Badge, Chip...). Colors in `src/constants/theme.ts`
+- `supabase/migrations/` - database schema, RLS policies and RPC functions. Academies/students are created only via RPCs (create_academy, request_join, decide_student, invite_guardian, link_guardian_invites, find_academy)
 - `assets/` - images, icons, fonts
+
+## Backend setup (Supabase)
+- `.env.local` (not committed) needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (publishable key). See `.env.example`. On a new laptop, copy them again from the Supabase dashboard.
+- Sign-in is phone OTP (+91). During development use Supabase test phone numbers (Auth -> Phone provider -> test OTPs) so no real SMS is needed.
+- Phone numbers are stored as digits with country code (e.g. 919876543210), matching auth.users.phone.
+- Expo Go on Android can't receive remote push notifications (SDK 53+); push needs a development build (planned for Phase 2).
 
 ## Working across laptops
 Code lives on GitHub. On a new laptop: install Git, Node.js and Claude Code, clone the repo, run `npm install`.
@@ -47,3 +56,4 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
 - 2026-12-03: Created Expo starter app (SDK 58), web preview working.
 - 2026-12-03: Uploaded to private GitHub repo https://github.com/rathan-code/MyApp (branch `main`).
 - 2026-12-03: App idea, market research and cost analysis done (see doc link above). Next: Phase 1.
+- 2026-12-03: Phase 1 code written (sign-in, profile/role, create academy + code, batches, join by code, owner approve/reject with live updates, parent invite by phone, add child). Type-check and lint clean. Not yet tested against a real Supabase project.
