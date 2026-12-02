@@ -100,7 +100,7 @@ export default function AcademyDashboard() {
                 <Card key={s.id}>
                   <Text variant="heading">{s.full_name}</Text>
                   <Text muted>
-                    {s.batch ? `${s.batch.name} Â· ` : 'No batch chosen Â· '}
+                    {s.batch ? `${s.batch.name} · ` : 'No batch chosen · '}
                     {forChild
                       ? `Added by parent ${s.requester?.full_name ?? ''} ${formatPhone(s.requester?.phone)}`
                       : formatPhone(s.requester?.phone)}
@@ -157,7 +157,7 @@ export default function AcademyDashboard() {
                     <Text variant="label">{formatRupees(b.monthly_fee)}/month</Text>
                   </Row>
                   <Text muted>
-                    {formatDays(b.days)} Â· {formatTime(b.start_time)} â€“ {formatTime(b.end_time)}
+                    {formatDays(b.days)} · {formatTime(b.start_time)} – {formatTime(b.end_time)}
                   </Text>
                   <Text muted variant="small">
                     {count} {count === 1 ? 'student' : 'students'}

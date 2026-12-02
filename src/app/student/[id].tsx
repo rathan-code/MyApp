@@ -94,7 +94,7 @@ export default function StudentPage() {
                 <Text variant="label">{formatRupees(s.batch.monthly_fee)}/month</Text>
               </Row>
               <Text muted>
-                {formatDays(s.batch.days)} Â· {formatTime(s.batch.start_time)} â€“ {formatTime(s.batch.end_time)}
+                {formatDays(s.batch.days)} · {formatTime(s.batch.start_time)} – {formatTime(s.batch.end_time)}
               </Text>
             </Card>
           </Section>

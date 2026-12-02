@@ -119,7 +119,7 @@ function MembershipCard({ m, showName }: { m: Membership; showName?: boolean }) 
       {showName && <Text>{m.academy?.name}</Text>}
       {m.batch && (
         <Text muted>
-          {m.batch.name} Â· {formatDays(m.batch.days)} Â· {formatTime(m.batch.start_time)}
+          {m.batch.name} · {formatDays(m.batch.days)} · {formatTime(m.batch.start_time)}
         </Text>
       )}
     </Card>

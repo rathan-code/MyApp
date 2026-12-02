@@ -73,7 +73,7 @@ create index on public.guardians (phone);
 
 -- ---------- Helper functions (security definer so policies don't recurse) ----------
 create or replace function public.digits(p text) returns text
-language sql immutable as $$ select regexp_replace(coalesce(p, ''), '\D', '', 'g') $$;
+language sql immutable set search_path = '' as $$ select regexp_replace(coalesce(p, ''), '\D', '', 'g') $$;
 
 create or replace function public.is_academy_owner(a uuid) returns boolean
 language sql stable security definer set search_path = public as $$
