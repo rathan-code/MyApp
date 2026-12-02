@@ -28,6 +28,14 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
 - Our own subscription for studios is sold on a website, never in-app (avoids store billing/15% cut). Class fees owe 0% to stores (real-world service).
 - Full analysis doc: https://claude.ai/artifact/M79LAVukq4DPuV79ipvNWn
 
+## Decisions (2026-12-03)
+- Market: India only, INR.
+- App name: StudioPass (check Play Store for clashes before release; project folder/repo still called MyApp).
+- Classes: fixed batches only (student belongs to one batch with fixed days/time). No slot booking or make-up slots.
+- Pilot: user has 2-3 dance studios ready to test.
+- Pricing for studios: decide before launch.
+- Open: who does payment gateway KYC (individual vs registered business). Build payments in test mode until decided.
+
 ## Build phases
 1. Accounts and academies (sign-in, roles, academy code, join approval, parent link)
 2. Attendance (location check-in, absent job, push alerts, leave)
