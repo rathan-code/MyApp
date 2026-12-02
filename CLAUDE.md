@@ -58,4 +58,5 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
 - 2026-12-03: App idea, market research and cost analysis done (see doc link above). Next: Phase 1.
 - 2026-12-03: Phase 1 code written (sign-in, profile/role, create academy + code, batches, join by code, owner approve/reject with live updates, parent invite by phone, add child). Type-check and lint clean.
 - 2026-12-03: Supabase project `studiopass` created (ref mdqyopwdrvysiuxaiztg, ap-south-1, free, org "Rathan App"). Both migrations applied via the Supabase connector. Phone provider on with placeholder Twilio values + test numbers 919000000001/2/3 = OTP 123456 (valid until 2027-02-28). Full Phase 1 flow tested in web preview: owner creates academy + batch, student joins by code with parent number, owner approves, parent signs in and sees child as Active. Test academy "Test Dance Studio" code 9FS4N9.
+- 2026-12-03: Confirmed working on the user's Android phone in Expo Go (`npx expo start --port 8083`, same Wi-Fi, no errors in Metro log).
 - Next: Phase 2 (attendance: studio pin, location check-in, absent alerts, push via development build).
