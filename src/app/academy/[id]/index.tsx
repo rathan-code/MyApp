@@ -1,49 +1,81 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Share, View } from 'react-native';
 
+import { WeekStrip, type CalendarData } from '@/components/attendance-calendar';
 import { TodayClasses } from '@/components/today-classes';
-import { Badge, Button, Card, ErrorBox, Loading, Notice, Row, Screen, Section, Text, useColors } from '@/components/ui';
-import { mapsLink } from '@/lib/attendance';
+import {
+  Accordion,
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  ErrorBox,
+  Hero,
+  IconButton,
+  IconTile,
+  LinkButton,
+  List,
+  ListItem,
+  Loading,
+  Notice,
+  Row,
+  Screen,
+  Section,
+  Segmented,
+  Stat,
+  Text,
+} from '@/components/ui';
+import { Colors } from '@/constants/theme';
+import { addDays, attendancePercent, istNow, mapsLink } from '@/lib/attendance';
 import { formatDays, formatPhone, formatRupees, formatTime } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
-import type { Academy, Batch, Guardian, Student } from '@/lib/types';
+import type { Academy, Attendance, Batch, ClassSession, Guardian, Leave, Student } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 type StudentRow = Student & {
+  decided_at: string | null;
   batch: { name: string } | null;
   requester: { full_name: string; phone: string | null } | null;
   guardians: Guardian[];
 };
 
+type Tab = 'today' | 'students' | 'batches' | 'studio';
+
 export default function AcademyDashboard() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const c = useColors();
+  const [tab, setTab] = useState<Tab>('today');
   const [deciding, setDeciding] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, loading, error, reload } = useLoad(async () => {
-    const academy = must(await supabase.from('academies').select('*').eq('id', id).single<Academy>());
-    const batches = must(await supabase.from('batches').select('*').eq('academy_id', id).order('start_time').returns<Batch[]>());
-    const students = must(
-      await supabase
+    const since = addDays(istNow().date, -70);
+    const [academy, batches, students, attendance, leaves] = await Promise.all([
+      supabase.from('academies').select('*').eq('id', id).single<Academy>(),
+      supabase.from('batches').select('*').eq('academy_id', id).order('start_time').returns<Batch[]>(),
+      supabase
         .from('students')
-        .select(
-          '*, batch:batches(name), requester:profiles!students_requested_by_fkey(full_name, phone), guardians(id, full_name, phone, user_id)',
-        )
+        .select('*, batch:batches(name), requester:profiles!students_requested_by_fkey(full_name, phone), guardians(id, full_name, phone, user_id)')
         .eq('academy_id', id)
         .neq('status', 'rejected')
-        .order('created_at', { ascending: false })
+        .order('full_name')
         .returns<StudentRow[]>(),
-    );
-    return { academy, batches, students };
+      supabase.from('attendance').select('*').eq('academy_id', id).gte('class_date', since).returns<Attendance[]>(),
+      supabase.from('leaves').select('*').eq('academy_id', id).gte('leave_date', since).returns<Leave[]>(),
+    ]);
+    const b = must(batches);
+    const sessions = b.length
+      ? must(await supabase.from('class_sessions').select('*').in('batch_id', b.map((x) => x.id)).gte('class_date', since).returns<ClassSession[]>())
+      : [];
+    return { academy: must(academy), batches: b, students: must(students), attendance: must(attendance), leaves: must(leaves), sessions };
   });
 
-  // Show new join requests as soon as they arrive
+  // Join requests and check-ins appear as they happen
   useEffect(() => {
     const channel = supabase
       .channel(`academy-${id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'students', filter: `academy_id=eq.${id}` }, () => reload())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance', filter: `academy_id=eq.${id}` }, () => reload())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -59,7 +91,18 @@ export default function AcademyDashboard() {
     else reload();
   }
 
-  async function shareCode(academy: Academy) {
+  if (loading) return <Loading />;
+  if (!data) return <Screen><ErrorBox message={error ?? 'Academy not found.'} /></Screen>;
+
+  const { academy, batches, students, attendance, leaves, sessions } = data;
+  const pending = students.filter((s) => s.status === 'pending');
+  const active = students.filter((s) => s.status === 'approved');
+  const now = istNow();
+  const todayIds = new Set(batches.filter((b) => b.days.includes(now.dow)).map((b) => b.id));
+  const expected = active.filter((s) => s.batch_id && todayIds.has(s.batch_id)).length;
+  const here = attendance.filter((a) => a.class_date === now.date && (a.status === 'present' || a.status === 'late')).length;
+
+  async function shareCode() {
     const message = `Join ${academy.name} on StudioPass.\nOpen the app, tap "Join an academy" and enter code: ${academy.code}`;
     try {
       await Share.share({ message });
@@ -68,160 +111,218 @@ export default function AcademyDashboard() {
     }
   }
 
-  if (loading) return <Loading />;
-  if (!data) return <Screen><ErrorBox message={error ?? 'Academy not found.'} /></Screen>;
-
-  const { academy, batches, students } = data;
-  const pending = students.filter((s) => s.status === 'pending');
-  const active = students.filter((s) => s.status === 'approved');
+  function calendarFor(s: StudentRow): CalendarData {
+    const batch = batches.find((b) => b.id === s.batch_id);
+    return {
+      classDays: batch?.days ?? [],
+      records: attendance.filter((a) => a.student_id === s.id),
+      cancelledDates: sessions.filter((x) => x.batch_id === s.batch_id && x.cancelled).map((x) => x.class_date),
+      leaveDates: leaves.filter((l) => l.student_id === s.id).map((l) => l.leave_date),
+      since: s.decided_at?.slice(0, 10),
+    };
+  }
 
   return (
-    <>
-      <Stack.Screen options={{ title: academy.name }} />
-      <Screen>
-        <ErrorBox message={error ?? actionError} />
+    <Screen
+      hero={
+        <Hero
+          eyebrow="Academy"
+          title={academy.name}
+          subtitle={academy.address}
+          right={<IconButton icon="share-social-outline" label="Share academy code" onPress={shareCode} filled color={Colors.accent} />}>
+          <Row style={{ flexWrap: 'nowrap' }}>
+            <Stat value={active.length} label="Students" />
+            <Stat value={batches.length} label="Batches" />
+            <Stat value={expected ? `${here}/${expected}` : '–'} label="Here today" tone="success" />
+          </Row>
+        </Hero>
+      }>
+      <ErrorBox message={error ?? actionError} />
 
-        <TodayClasses academy={academy} batches={batches} students={active} />
-
-        <Card style={{ alignItems: 'center', gap: 4 }}>
-          <Text muted variant="small">ACADEMY CODE</Text>
-          <Text variant="title" selectable style={{ letterSpacing: 6, fontSize: 34, lineHeight: 42 }} color={c.accent}>
-            {academy.code}
+      {pending.length > 0 && (
+        <Notice tone="warning" icon="person-add-outline">
+          <Text variant="label">
+            {pending.length} join {pending.length === 1 ? 'request' : 'requests'}
           </Text>
-          <Text muted variant="small" center>
-            Students and parents enter this code in the app to ask to join.
-          </Text>
-          <Button title="Share code" small kind="secondary" onPress={() => shareCode(academy)} style={{ marginTop: 8 }} />
-        </Card>
-
-        <Section title={`Join requests${pending.length ? ` (${pending.length})` : ''}`}>
-          {pending.length === 0 ? (
-            <Text muted>No requests waiting. New ones appear here straight away.</Text>
-          ) : (
-            pending.map((s) => {
+          <List>
+            {pending.map((s) => {
               const forChild = s.user_id === null;
+              const parent = forChild ? s.requester : s.guardians[0];
               return (
-                <Card key={s.id}>
-                  <Text variant="heading">{s.full_name}</Text>
-                  <Text muted>
-                    {s.batch ? `${s.batch.name} · ` : 'No batch chosen · '}
-                    {forChild
-                      ? `Added by parent ${s.requester?.full_name ?? ''} ${formatPhone(s.requester?.phone)}`
-                      : formatPhone(s.requester?.phone)}
-                  </Text>
-                  {!forChild && s.guardians.length > 0 && (
-                    <Text muted variant="small">
-                      Parent: {s.guardians.map((g) => `${g.full_name ?? ''} ${formatPhone(g.phone)}`.trim()).join(', ')}
-                    </Text>
-                  )}
-                  <Row style={{ marginTop: 4 }}>
-                    <Button
-                      title="Approve"
-                      small
-                      onPress={() => decide(s.id, true)}
-                      loading={deciding === s.id}
-                      style={{ flex: 1 }}
-                    />
-                    <Button
-                      title="Reject"
-                      small
-                      kind="danger"
-                      onPress={() => decide(s.id, false)}
-                      disabled={deciding === s.id}
-                      style={{ flex: 1 }}
-                    />
-                  </Row>
-                </Card>
+                <ListItem
+                  key={s.id}
+                  left={<Avatar name={s.full_name} size={36} tone="warning" />}
+                  title={s.full_name}
+                  subtitle={[
+                    s.batch?.name ?? 'No batch chosen',
+                    forChild ? `added by ${s.requester?.full_name ?? 'parent'}` : formatPhone(s.requester?.phone),
+                    !forChild && parent ? `parent ${formatPhone(parent.phone)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  right={
+                    <Row style={{ flexWrap: 'nowrap', gap: 6 }}>
+                      <IconButton icon="close" label={`Reject ${s.full_name}`} color={Colors.danger} onPress={() => decide(s.id, false)} />
+                      <Button title="Approve" small onPress={() => decide(s.id, true)} loading={deciding === s.id} />
+                    </Row>
+                  }
+                />
               );
-            })
-          )}
-        </Section>
+            })}
+          </List>
+        </Notice>
+      )}
 
-        <Section
-          title="Batches"
-          action={
-            <Button
-              title="Add batch"
-              small
-              kind="secondary"
-              onPress={() => router.push(`/academy/${academy.id}/batch-new`)}
-            />
-          }>
-          {batches.length === 0 ? (
-            <Notice tone="warning">
-              <Text>Add at least one batch before sharing your code, so students can pick their class time.</Text>
-            </Notice>
-          ) : (
-            batches.map((b) => {
-              const count = active.filter((s) => s.batch_id === b.id).length;
+      <Segmented
+        options={[
+          { value: 'today', label: 'Today' },
+          { value: 'students', label: 'Students' },
+          { value: 'batches', label: 'Batches' },
+          { value: 'studio', label: 'Studio' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab === 'today' && (
+        <TodayClasses
+          academy={academy}
+          batches={batches}
+          students={active}
+          attendance={attendance}
+          leaves={leaves}
+          sessions={sessions}
+          onChange={reload}
+        />
+      )}
+
+      {tab === 'students' &&
+        (active.length === 0 ? (
+          <EmptyState
+            icon="people-outline"
+            title="No students yet"
+            text="Share your academy code. Join requests show up at the top of this page."
+            action={<Button title="Share academy code" icon="share-social-outline" onPress={shareCode} />}
+          />
+        ) : (
+          <List>
+            {active.map((s) => {
+              const cal = calendarFor(s);
+              const pct = attendancePercent(cal.records.map((r) => r.status));
               return (
-                <Card key={b.id}>
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Text variant="heading">{b.name}</Text>
-                    <Text variant="label">{formatRupees(b.monthly_fee)}/month</Text>
-                  </Row>
-                  <Text muted>
-                    {formatDays(b.days)} · {formatTime(b.start_time)} – {formatTime(b.end_time)}
-                  </Text>
-                  <Text muted variant="small">
-                    {count} {count === 1 ? 'student' : 'students'}
-                  </Text>
-                </Card>
-              );
-            })
-          )}
-        </Section>
-
-        <Section
-          title="Studio location"
-          action={
-            <Button
-              title={academy.latitude == null ? 'Set' : 'Change'}
-              small
-              kind="secondary"
-              onPress={() => router.push(`/academy/${academy.id}/location`)}
-            />
-          }>
-          {academy.latitude == null || academy.longitude == null ? (
-            <Text muted>Not set yet. Students can check in only near this spot.</Text>
-          ) : (
-            <Card onPress={() => Linking.openURL(mapsLink(academy.latitude!, academy.longitude!))}>
-              <Text variant="label">
-                {academy.latitude.toFixed(5)}, {academy.longitude.toFixed(5)}
-              </Text>
-              <Text muted variant="small">
-                Check-in within {academy.checkin_radius_m} m · opens {academy.checkin_open_before_min} min before class ·
-                late after {academy.late_after_min} min · closes {academy.checkin_close_after_min} min after start
-              </Text>
-              <Text variant="small" color={c.accent}>
-                Open in Google Maps
-              </Text>
-            </Card>
-          )}
-        </Section>
-
-        <Section title={`Students (${active.length})`}>
-          {active.length === 0 ? (
-            <Text muted>Approved students will be listed here.</Text>
-          ) : (
-            <View style={{ gap: 8 }}>
-              {active.map((s) => (
-                <Card key={s.id} onPress={() => router.push(`/student/${s.id}`)}>
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Text variant="label">{s.full_name}</Text>
+                <Accordion
+                  key={s.id}
+                  left={<Avatar name={s.full_name} size={38} />}
+                  title={s.full_name}
+                  subtitle={s.batch?.name ?? 'No batch'}
+                  right={pct != null ? <Badge tone={pct >= 75 ? 'success' : 'warning'} label={`${pct}%`} /> : undefined}>
+                  <Text variant="caption">This week</Text>
+                  <WeekStrip data={cal} />
+                  <View style={{ gap: 4 }}>
+                    <Text variant="caption">Parents</Text>
                     {s.guardians.length === 0 ? (
-                      <Badge label="No parent added" />
+                      <Text muted>No parent added</Text>
                     ) : (
-                      <Badge tone="accent" label={`${s.guardians.length} parent${s.guardians.length > 1 ? 's' : ''}`} />
+                      s.guardians.map((g) => (
+                        <Text key={g.id}>
+                          {g.full_name || 'Parent'}
+                          {/^\d+$/.test(g.phone) ? <Text muted>{`  ${formatPhone(g.phone)}`}</Text> : null}
+                        </Text>
+                      ))
                     )}
-                  </Row>
-                  <Text muted variant="small">{s.batch?.name ?? 'No batch'}</Text>
-                </Card>
-              ))}
-            </View>
+                  </View>
+                  <LinkButton title="Full attendance and details" icon="arrow-forward" onPress={() => router.push(`/student/${s.id}`)} />
+                </Accordion>
+              );
+            })}
+          </List>
+        ))}
+
+      {tab === 'batches' && (
+        <View style={{ gap: 8 }}>
+          {batches.length === 0 ? (
+            <EmptyState
+              icon="calendar-outline"
+              title="Add your first batch"
+              text="Batches are your class groups with fixed days and times. Students pick one when they join."
+              action={<Button title="Add batch" icon="add" onPress={() => router.push(`/academy/${academy.id}/batch-new`)} />}
+            />
+          ) : (
+            <>
+              <Row style={{ justifyContent: 'flex-end' }}>
+                <LinkButton title="Add batch" icon="add-circle-outline" onPress={() => router.push(`/academy/${academy.id}/batch-new`)} />
+              </Row>
+              <List>
+                {batches.map((b) => {
+                  const inBatch = active.filter((s) => s.batch_id === b.id);
+                  return (
+                    <Accordion
+                      key={b.id}
+                      left={<IconTile name="calendar" tone={b.days.includes(now.dow) ? 'success' : 'accent'} />}
+                      title={b.name}
+                      subtitle={`${formatDays(b.days)} · ${formatTime(b.start_time)} – ${formatTime(b.end_time)}`}
+                      right={<Text variant="label">{formatRupees(b.monthly_fee)}</Text>}>
+                      <Row>
+                        <Badge label={`${inBatch.length} ${inBatch.length === 1 ? 'student' : 'students'}`} tone="accent" icon="people" />
+                        <Badge label={`${formatRupees(b.monthly_fee)} / month`} icon="wallet-outline" />
+                      </Row>
+                      {inBatch.length > 0 ? (
+                        <Text muted>{inBatch.map((s) => s.full_name).join(', ')}</Text>
+                      ) : (
+                        <Text muted>No students in this batch yet.</Text>
+                      )}
+                    </Accordion>
+                  );
+                })}
+              </List>
+            </>
           )}
-        </Section>
-      </Screen>
-    </>
+        </View>
+      )}
+
+      {tab === 'studio' && (
+        <View style={{ gap: 24 }}>
+          <Section title="Academy code">
+            <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
+              <Text selectable color={Colors.accent} style={{ fontSize: 36, fontWeight: '800', letterSpacing: 8 }}>
+                {academy.code}
+              </Text>
+              <Text muted variant="small" center>
+                Students and parents enter this code in the app to ask to join.
+              </Text>
+            </View>
+            <Button title="Share code" kind="secondary" icon="share-social-outline" onPress={shareCode} />
+          </Section>
+          <Section title="Check-in">
+            <List>
+              <ListItem
+                left={<IconTile name="location" tone={academy.latitude == null ? 'warning' : 'success'} />}
+                title="Studio location"
+                subtitle={academy.latitude == null ? 'Not set: students can’t check in yet' : `Within ${academy.checkin_radius_m} m of the pin`}
+                onPress={() => router.push(`/academy/${academy.id}/location`)}
+              />
+              {academy.latitude != null && academy.longitude != null && (
+                <ListItem
+                  left={<IconTile name="map-outline" />}
+                  title="View on Google Maps"
+                  subtitle={`${academy.latitude.toFixed(5)}, ${academy.longitude.toFixed(5)}`}
+                  onPress={() => Linking.openURL(mapsLink(academy.latitude!, academy.longitude!))}
+                />
+              )}
+              <ListItem
+                left={<IconTile name="time-outline" />}
+                title="Check-in times"
+                subtitle={`Opens ${academy.checkin_open_before_min} min before class · late after ${academy.late_after_min} min · closes ${academy.checkin_close_after_min} min after start`}
+              />
+              <ListItem
+                left={<IconTile name="notifications-outline" />}
+                title="Missed-class alerts"
+                subtitle="Sent to the student and parents when check-in closes"
+              />
+            </List>
+          </Section>
+        </View>
+      )}
+    </Screen>
   );
 }

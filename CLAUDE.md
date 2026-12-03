@@ -67,4 +67,13 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
   - Alerts: `notifications` table + inbox screen (`/notifications`), "Alerts (n)" on home. Each insert also sends an Expo push via pg_net to tokens in `push_tokens`. Push registration (`lib/push.ts`) is skipped in Expo Go / web and until an EAS projectId exists.
   - Tested: all RPCs via SQL (location, window, distance, mock, late, absent job, leave, cancel, RLS), and the full flow in the web preview (GPS faked there, since the preview pane has no location).
   - Test data cleaned up; studio location left unset so it can be set on the phone.
+- 2026-12-03: UI redesign (user asked for a premium, user-friendly look):
+  - Light theme only, blue + white palette (`constants/theme.ts`: Colors is a single light palette). No dark mode.
+  - Design rules from the user: no card tiles; use list rows with dividers and expandable rows (`Accordion`); hide less-used actions in the hamburger menu; don't show buttons the user doesn't need.
+  - UI kit (`components/ui.tsx`): Hero, ListItem, Accordion, List, Segmented (tabs, `compact` toggle), OptionRow, Avatar, IconTile, Stat, Notice, EmptyState, IconButton, Ionicons via `@expo/vector-icons`.
+  - Hamburger side menu (`components/app-menu.tsx`, MenuProvider): Home, Alerts, Create academy / Join / Add child (own role first), Sign out. Also owns the live unread-alerts count (bell in every header).
+  - Home is role-based; create/join/add-child show only as an empty state, otherwise in the menu.
+  - Academy dashboard: summary hero, join requests on top, tabs Today / Students / Batches / Studio. Today = expandable class rows with quick ✓ / late / ✗ marking.
+  - Student page: hero with today's check-in, tabs Attendance (week/month calendar with ✓/✗ markers, `components/attendance-calendar.tsx`) / Leave / Details.
+  - Test academy has sample attendance for Nov 2026 (14 rows) to show the calendar; delete before the pilot.
 - Next: test check-in on the phone with real GPS (temporarily move the test batch to the current time), then create an Expo account + EAS development build to get real push. Then Phase 3 (fees).

@@ -26,9 +26,9 @@ export default function NewAcademy() {
   }
 
   return (
-    <Screen footer={<Button title="Create academy" onPress={create} loading={busy} />}>
+    <Screen footer={<Button title="Create academy" icon="add" onPress={create} loading={busy} />}>
       <Text muted>You’ll get a 6-letter code to share with students and parents so they can join.</Text>
-      <Field label="Academy name" placeholder="Rhythm Dance Studio" value={name} onChangeText={setName} />
+      <Field label="Academy name" placeholder="Rhythm Dance Studio" value={name} onChangeText={setName} icon="business-outline" />
       <Field
         label="Address (optional)"
         placeholder="2nd floor, MG Road, Bengaluru"
@@ -36,7 +36,8 @@ export default function NewAcademy() {
         onChangeText={setAddress}
         multiline
         style={{ minHeight: 72, paddingTop: 12 }}
-        hint="You'll pin the exact location for check-in in the next phase."
+        hint="You'll pin the exact studio location for check-in after this."
+        icon="location-outline"
       />
       <ErrorBox message={error} />
     </Screen>

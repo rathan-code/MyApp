@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ErrorBox, Field, Screen, Text, useColors } from '@/components/ui';
+import { Button, ErrorBox, Field, OptionRow, Screen, Text, type IconName } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { errorMessage, supabase } from '@/lib/supabase';
 import type { AppRole } from '@/lib/types';
 
-const ROLES: { value: AppRole; title: string; description: string }[] = [
-  { value: 'owner', title: 'I run an academy', description: 'Create your academy, add batches, approve students and collect fees.' },
-  { value: 'student', title: "I'm a student", description: 'Join your academy with its code, check in and pay fees.' },
-  { value: 'parent', title: "I'm a parent", description: "Follow your child's attendance, fees and announcements." },
+const ROLES: { value: AppRole; icon: IconName; title: string; description: string }[] = [
+  { value: 'owner', icon: 'business', title: 'I run an academy', description: 'Batches, approvals, attendance and fees' },
+  { value: 'student', icon: 'body', title: 'I’m a student', description: 'Join with a code, check in, see attendance' },
+  { value: 'parent', icon: 'people', title: 'I’m a parent', description: 'Follow your child’s classes and alerts' },
 ];
 
 export default function Onboarding() {
   const { session, refreshProfile, signOut } = useAuth();
-  const c = useColors();
   const [name, setName] = useState('');
   const [role, setRole] = useState<AppRole | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,9 +24,7 @@ export default function Onboarding() {
     if (!role) return setError('Choose how you will use StudioPass.');
     setBusy(true);
     setError(null);
-    const { error } = await supabase
-      .from('profiles')
-      .insert({ id: session!.user.id, full_name: name.trim(), primary_role: role });
+    const { error } = await supabase.from('profiles').insert({ id: session!.user.id, full_name: name.trim(), primary_role: role });
     if (error) {
       setBusy(false);
       return setError(errorMessage(error));
@@ -36,25 +33,17 @@ export default function Onboarding() {
   }
 
   return (
-    <Screen footer={<Button title="Continue" onPress={save} loading={busy} />}>
-      <Text muted>You can be an owner, student and parent at the same time later. This just sets up your home screen.</Text>
-      <Field label="Your full name" placeholder="Priya Sharma" value={name} onChangeText={setName} autoComplete="name" />
-      <View style={{ gap: 12 }}>
+    <Screen footer={<Button title="Continue" icon="arrow-forward" onPress={save} loading={busy} />}>
+      <View style={{ gap: 4 }}>
+        <Text variant="title">Let’s set you up</Text>
+        <Text muted>This sets up your home screen. You can do the other things later from the menu.</Text>
+      </View>
+      <Field label="Your full name" placeholder="Priya Sharma" value={name} onChangeText={setName} autoComplete="name" icon="person-outline" />
+      <View style={{ gap: 10 }}>
         <Text variant="label">How will you use StudioPass?</Text>
-        {ROLES.map((r) => {
-          const selected = role === r.value;
-          return (
-            <Card
-              key={r.value}
-              onPress={() => setRole(r.value)}
-              style={{ borderWidth: selected ? 2 : 1, borderColor: selected ? c.accent : c.border }}>
-              <Text variant="heading" color={selected ? c.accent : undefined}>
-                {r.title}
-              </Text>
-              <Text muted>{r.description}</Text>
-            </Card>
-          );
-        })}
+        {ROLES.map((r) => (
+          <OptionRow key={r.value} icon={r.icon} title={r.title} description={r.description} selected={role === r.value} onPress={() => setRole(r.value)} />
+        ))}
       </View>
       <ErrorBox message={error} />
       <Button title="Use a different number" kind="ghost" onPress={signOut} />

@@ -49,8 +49,8 @@ export default function NewBatch() {
   }
 
   return (
-    <Screen footer={<Button title="Save batch" onPress={save} loading={busy} />}>
-      <Field label="Batch name" placeholder="Hip-hop beginners" value={name} onChangeText={setName} />
+    <Screen footer={<Button title="Save batch" icon="checkmark" onPress={save} loading={busy} />}>
+      <Field label="Batch name" placeholder="Hip-hop beginners" value={name} onChangeText={setName} icon="pricetag-outline" />
       <View style={{ gap: 8 }}>
         <Text variant="label">Days</Text>
         <Row>
@@ -67,7 +67,7 @@ export default function NewBatch() {
           <Field label="Ends at" placeholder="7:00 pm" value={end} onChangeText={setEnd} autoCapitalize="none" />
         </View>
       </Row>
-      <Field label="Monthly fee (₹)" placeholder="2000" keyboardType="number-pad" value={fee} onChangeText={setFee} />
+      <Field label="Monthly fee (₹)" placeholder="2000" keyboardType="number-pad" value={fee} onChangeText={setFee} icon="wallet-outline" />
       <ErrorBox message={error} />
     </Screen>
   );

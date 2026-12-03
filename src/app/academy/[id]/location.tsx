@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorBox, Field, Loading, Notice, Row, Screen, Section, Text } from '@/components/ui';
+import { Accordion, Button, Chip, ErrorBox, Field, IconTile, List, ListItem, Loading, Notice, Row, Screen, Section, Text } from '@/components/ui';
 import { getCurrentPosition, mapsLink, parseCoordinates } from '@/lib/attendance';
 import { errorMessage, supabase } from '@/lib/supabase';
 import type { Academy } from '@/lib/types';
@@ -69,7 +69,7 @@ export default function StudioLocation() {
   }
 
   return (
-    <Screen footer={<Button title="Save location" onPress={save} loading={saving} disabled={!shown} />}>
+    <Screen footer={<Button title="Save location" icon="checkmark" onPress={save} loading={saving} disabled={!shown} />}>
       <Text muted>
         Students can check in only when their phone is this close to the studio, from{' '}
         {academy.checkin_open_before_min} minutes before class until {academy.checkin_close_after_min} minutes after it
@@ -78,44 +78,40 @@ export default function StudioLocation() {
 
       <Section title="Studio location">
         {shown ? (
-          <Card>
-            <Text variant="label">
-              {shown.lat.toFixed(5)}, {shown.lng.toFixed(5)}
-            </Text>
-            {point?.accuracy ? (
-              <Text muted variant="small">
-                Phone GPS accuracy: about {Math.round(point.accuracy)} m
-                {point.accuracy > 50 ? '. Step outside or near a window and try again for a better fix.' : ''}
-              </Text>
-            ) : null}
-            {point && saved ? <Text muted variant="small">Not saved yet.</Text> : null}
-            <Button
-              title="Check on Google Maps"
-              small
-              kind="ghost"
-              onPress={() => Linking.openURL(mapsLink(shown.lat, shown.lng))}
-              style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
-            />
-          </Card>
+          <ListItem
+            left={<IconTile name="location" tone={point ? 'warning' : 'success'} size={48} />}
+            title={`${shown.lat.toFixed(5)}, ${shown.lng.toFixed(5)}`}
+            subtitle={
+              point?.accuracy
+                ? `GPS accuracy about ${Math.round(point.accuracy)} m${point.accuracy > 50 ? '. Move near a window and try again for a better fix.' : ''}${saved ? ' · not saved yet' : ''}`
+                : point
+                  ? 'Not saved yet'
+                  : 'Saved · tap to check on Google Maps'
+            }
+            onPress={() => Linking.openURL(mapsLink(shown.lat, shown.lng))}
+          />
         ) : (
-          <Notice tone="warning">
+          <Notice tone="warning" icon="location-outline">
             <Text>Not set yet. Students can’t check in until you set it.</Text>
           </Notice>
         )}
-        <Button title="Use my current location" kind="secondary" onPress={pickCurrent} loading={locating} />
-        <Text muted variant="small">Best done while standing inside the studio.</Text>
-      </Section>
-
-      <Section title="Or paste from Google Maps">
-        <Field
-          label="Coordinates"
-          placeholder="17.4400, 78.3489"
-          value={pasted}
-          onChangeText={setPasted}
-          autoCapitalize="none"
-          hint="In Google Maps, long-press the studio and copy the numbers shown."
-        />
-        <Button title="Use these coordinates" kind="secondary" small onPress={pickPasted} style={{ alignSelf: 'flex-start' }} />
+        <Button title="Use my current location" kind="secondary" icon="navigate" onPress={pickCurrent} loading={locating} />
+        <Text muted variant="small" center>
+          Best done while standing inside the studio.
+        </Text>
+        <List>
+          <Accordion left={<IconTile name="clipboard-outline" tone="neutral" />} title="Paste from Google Maps instead" subtitle="If you’re not at the studio now">
+            <Field
+              label="Coordinates"
+              placeholder="17.4400, 78.3489"
+              value={pasted}
+              onChangeText={setPasted}
+              autoCapitalize="none"
+              hint="In Google Maps, long-press the studio and copy the numbers shown."
+            />
+            <Button title="Use these coordinates" kind="outline" small onPress={pickPasted} style={{ alignSelf: 'flex-start' }} />
+          </Accordion>
+        </List>
       </Section>
 
       <Section title="Check-in distance">

@@ -6,7 +6,7 @@ import type { Academy, AttendanceStatus, Batch } from './types';
 
 // Class times are India time, whatever time zone the phone is set to.
 const IST_OFFSET_MS = 330 * 60 * 1000;
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Today's date ("2026-12-03"), weekday (0 = Sunday) and minutes since midnight, in India time */
 export function istNow() {
@@ -80,7 +80,7 @@ export const STATUS_TONE = {
   present: 'success',
   late: 'warning',
   absent: 'danger',
-  leave: 'accent',
+  leave: 'info',
 } as const;
 
 /** Present or late out of all classes that counted (leave doesn't count against the student) */

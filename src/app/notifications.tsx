@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Card, ErrorBox, Loading, Notice, Row, Screen, Text, useColors } from '@/components/ui';
+import { useMenu } from '@/components/app-menu';
+import { EmptyState, ErrorBox, IconTile, List, ListItem, Loading, Notice, Screen, Section, Text, type IconName } from '@/components/ui';
+import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { formatClock, formatDate, istNow } from '@/lib/attendance';
 import { openNotification, pushSupported } from '@/lib/push';
@@ -9,14 +11,21 @@ import { supabase } from '@/lib/supabase';
 import type { AppNotification } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
-function when(iso: string) {
-  const x = new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
-  return x === istNow().date ? formatClock(iso) : `${formatDate(x)}, ${formatClock(iso)}`;
+const KIND: Record<string, { icon: IconName; tone: 'accent' | 'success' | 'warning' | 'danger' | 'info' }> = {
+  absent: { icon: 'close-circle', tone: 'danger' },
+  leave: { icon: 'pause-circle', tone: 'info' },
+  join_request: { icon: 'person-add', tone: 'accent' },
+  decision: { icon: 'checkmark-circle', tone: 'success' },
+  class: { icon: 'calendar', tone: 'warning' },
+};
+
+function istDate(iso: string) {
+  return new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export default function Notifications() {
-  const c = useColors();
   const { session } = useAuth();
+  const { refreshUnread } = useMenu();
   const uid = session!.user.id;
 
   const { data, loading, error, reload } = useLoad(async () => {
@@ -26,6 +35,7 @@ export default function Notifications() {
     // Opening the inbox marks everything as read
     if (list.some((n) => !n.read_at)) {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', uid).is('read_at', null);
+      refreshUnread();
     }
     return list;
   });
@@ -42,35 +52,56 @@ export default function Notifications() {
 
   if (loading) return <Loading />;
 
+  const today = istNow().date;
+  const groups = [
+    { title: 'Today', items: data?.filter((n) => istDate(n.created_at) === today) ?? [] },
+    { title: 'Earlier', items: data?.filter((n) => istDate(n.created_at) !== today) ?? [] },
+  ].filter((g) => g.items.length);
+
   return (
     <Screen>
       <ErrorBox message={error} />
+      {data?.length === 0 ? (
+        <EmptyState
+          icon="notifications-outline"
+          title="You’re all caught up"
+          text="Missed classes, leave, join requests and cancelled classes will show up here."
+        />
+      ) : (
+        groups.map((g) => (
+          <Section key={g.title} title={g.title}>
+            <List>
+              {g.items.map((n) => {
+                const kind = KIND[n.data?.type ?? ''] ?? { icon: 'notifications' as IconName, tone: 'accent' as const };
+                return (
+                  <ListItem
+                    key={n.id}
+                    left={<IconTile name={kind.icon} tone={kind.tone} />}
+                    title={n.title}
+                    subtitle={
+                      <View style={{ gap: 2 }}>
+                        <Text variant="small" muted>
+                          {n.body}
+                        </Text>
+                        <Text variant="small" color={Colors.textFaint}>
+                          {g.title === 'Today' ? formatClock(n.created_at) : `${formatDate(istDate(n.created_at))}, ${formatClock(n.created_at)}`}
+                        </Text>
+                      </View>
+                    }
+                    right={!n.read_at ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.accent }} /> : undefined}
+                    onPress={() => openNotification(n.data)}
+                  />
+                );
+              })}
+            </List>
+          </Section>
+        ))
+      )}
       {!pushSupported && (
-        <Notice>
-          <Text variant="small">
-            Phone alerts (push) work in the installed StudioPass app. In this preview, alerts show here.
-          </Text>
+        <Notice icon="phone-portrait-outline">
+          <Text variant="small">Phone alerts (push) arrive once StudioPass is installed as an app. Until then, alerts show here.</Text>
         </Notice>
       )}
-      {data?.length === 0 && <Text muted>No alerts yet. Missed classes, leave, join requests and cancelled classes show up here.</Text>}
-      <View style={{ gap: 8 }}>
-        {data?.map((n) => (
-          <Card key={n.id} onPress={() => openNotification(n.data)}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <Row style={{ flex: 1 }}>
-                {!n.read_at && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} />}
-                <Text variant="label" style={{ flex: 1 }}>
-                  {n.title}
-                </Text>
-              </Row>
-              <Text muted variant="small">
-                {when(n.created_at)}
-              </Text>
-            </Row>
-            <Text muted>{n.body}</Text>
-          </Card>
-        ))}
-      </View>
     </Screen>
   );
 }

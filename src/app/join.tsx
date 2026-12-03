@@ -2,7 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, ErrorBox, Field, Notice, Screen, Text, useColors } from '@/components/ui';
+import { Button, ErrorBox, Field, IconTile, ListItem, Notice, OptionRow, Screen, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDays, formatRupees, formatTime, normalizeIndianPhone } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
@@ -14,7 +14,6 @@ export default function Join() {
   const { mode } = useLocalSearchParams<{ mode?: 'self' | 'child' }>();
   const forChild = mode === 'child';
   const { profile } = useAuth();
-  const c = useColors();
 
   const [code, setCode] = useState('');
   const [academy, setAcademy] = useState<FoundAcademy | null>(null);
@@ -68,7 +67,7 @@ export default function Join() {
     <>
       <Stack.Screen options={{ title: forChild ? 'Add my child' : 'Join an academy' }} />
       {!academy ? (
-        <Screen footer={<Button title="Find academy" onPress={findAcademy} loading={busy} />}>
+        <Screen footer={<Button title="Find academy" icon="search" onPress={findAcademy} loading={busy} />}>
           <Text muted>
             {forChild
               ? "Enter the academy's 6-letter code. You'll add your child next, and the academy owner will approve."
@@ -83,42 +82,37 @@ export default function Join() {
             autoCorrect={false}
             maxLength={6}
             onSubmitEditing={findAcademy}
-            style={{ letterSpacing: 4, fontSize: 22, fontWeight: '700' }}
+            icon="key-outline"
+            style={{ letterSpacing: 6, fontSize: 22, fontWeight: '800' }}
           />
           <ErrorBox message={error} />
         </Screen>
       ) : (
-        <Screen footer={<Button title="Send request" onPress={submit} loading={busy} />}>
-          <Card>
-            <Text variant="heading">{academy.name}</Text>
-            {academy.address ? <Text muted>{academy.address}</Text> : null}
-            <Button title="Wrong academy? Change code" kind="ghost" small onPress={() => setAcademy(null)} />
-          </Card>
+        <Screen footer={<Button title="Send request" icon="paper-plane-outline" onPress={submit} loading={busy} />}>
+          <ListItem
+            left={<IconTile name="business" size={48} />}
+            title={academy.name}
+            subtitle={academy.address ?? 'Academy found'}
+            right={<Button title="Change" kind="ghost" small onPress={() => setAcademy(null)} />}
+          />
 
           <View style={{ gap: 8 }}>
             <Text variant="label">Choose a batch</Text>
             {academy.batches.length === 0 ? (
-              <Notice tone="warning">
+              <Notice tone="warning" icon="information-circle-outline">
                 <Text>This academy hasn’t added batches yet. You can still ask to join; the owner will place you.</Text>
               </Notice>
             ) : (
-              academy.batches.map((b) => {
-                const selected = batchId === b.id;
-                return (
-                  <Card
-                    key={b.id}
-                    onPress={() => setBatchId(b.id)}
-                    style={{ borderWidth: selected ? 2 : 1, borderColor: selected ? c.accent : c.border }}>
-                    <Text variant="label" color={selected ? c.accent : undefined}>
-                      {b.name}
-                    </Text>
-                    <Text muted>
-                      {formatDays(b.days)} · {formatTime(b.start_time)} – {formatTime(b.end_time)} ·{' '}
-                      {formatRupees(b.monthly_fee)}/month
-                    </Text>
-                  </Card>
-                );
-              })
+              academy.batches.map((b) => (
+                <OptionRow
+                  key={b.id}
+                  icon="calendar"
+                  title={b.name}
+                  description={`${formatDays(b.days)} · ${formatTime(b.start_time)} – ${formatTime(b.end_time)} · ${formatRupees(b.monthly_fee)}/month`}
+                  selected={batchId === b.id}
+                  onPress={() => setBatchId(b.id)}
+                />
+              ))
             )}
           </View>
 
