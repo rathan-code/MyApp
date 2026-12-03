@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { AttendanceBadge } from '@/components/status-badge';
-import { Avatar, Badge, Button, EmptyState, ErrorBox, Hero, IconTile, List, ListItem, Loading, Row, Screen, Section, Stat, Text } from '@/components/ui';
+import { AcademyLogo, Avatar, Badge, Button, EmptyState, ErrorBox, Hero, IconTile, List, ListItem, Loading, Row, Screen, Section, Stat, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { logoUrl, useApplyBrand, type BrandSource } from '@/lib/brand';
 import { MONTHS, checkinWindow, istNow } from '@/lib/attendance';
 import { DAY_NAMES, formatTime } from '@/lib/format';
 import { Colors } from '@/constants/theme';
@@ -15,12 +16,12 @@ type Membership = {
   id: string;
   full_name: string;
   status: JoinStatus;
-  academy: { name: string; checkin_open_before_min: number; late_after_min: number; checkin_close_after_min: number } | null;
+  academy: { id: string; name: string; brand_color: string | null; logo_path: string | null; checkin_open_before_min: number; late_after_min: number; checkin_close_after_min: number } | null;
   batch: Pick<Batch, 'name' | 'days' | 'start_time' | 'end_time'> | null;
 };
 
 const MEMBERSHIP_FIELDS =
-  'id, full_name, status, academy:academies(name, checkin_open_before_min, late_after_min, checkin_close_after_min), batch:batches(name, days, start_time, end_time)';
+  'id, full_name, status, academy:academies(id, name, brand_color, logo_path, checkin_open_before_min, late_after_min, checkin_close_after_min), batch:batches(name, days, start_time, end_time)';
 
 const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -31,7 +32,7 @@ export default function Home() {
 
   const { data, loading, error } = useLoad(async () => {
     const today = istNow().date;
-    const academies = must(await supabase.from('academies').select('id, name, code').eq('owner_id', uid).order('created_at'));
+    const academies = must(await supabase.from('academies').select('id, name, code, brand_color, logo_path').eq('owner_id', uid).order('created_at'));
     const ids = academies.map((a) => a.id);
     const [students, batches, attendance] = ids.length
       ? await Promise.all([
@@ -73,6 +74,14 @@ export default function Home() {
     };
   });
 
+  // With one academy the app takes on its colour and logo; with several it keeps the StudioPass colours
+  const mine = data
+    ? [...data.academies, ...[...data.classes, ...data.children].flatMap((m) => (m.academy ? [m.academy] : []))]
+    : null;
+  const unique = mine ? [...new Map(mine.map((a) => [a.id, a])).values()] : null;
+  const brand: BrandSource | null | undefined = unique === null ? undefined : unique.length === 1 ? unique[0]! : null;
+  useApplyBrand(brand);
+
   if (loading) return <Loading />;
 
   const role = profile?.primary_role;
@@ -90,7 +99,11 @@ export default function Home() {
   return (
     <Screen
       hero={
-        <Hero eyebrow={dateLabel} title={`${greeting}, ${firstName}`} subtitle={
+        <Hero
+          eyebrow={brand ? `${brand.name} · ${dateLabel}` : dateLabel}
+          title={`${greeting}, ${firstName}`}
+          right={brand?.logo_path ? <AcademyLogo url={logoUrl(brand.logo_path)} name={brand.name} size={52} /> : undefined}
+          subtitle={
             owns
               ? 'Here’s how your studio looks today.'
               : data?.children.length
@@ -116,7 +129,7 @@ export default function Home() {
             {data!.academies.map((a) => (
               <ListItem
                 key={a.id}
-                left={<IconTile name="business" />}
+                left={<AcademyLogo url={logoUrl(a.logo_path)} name={a.name} />}
                 title={a.name}
                 subtitle={`${a.active} ${a.active === 1 ? 'student' : 'students'} · Code ${a.code}`}
                 right={a.pending > 0 ? <Badge tone="warning" label={`${a.pending} new`} /> : undefined}
@@ -220,7 +233,7 @@ function MembershipRow({ m, child, status }: { m: Membership; child?: boolean; s
   }
   return (
     <ListItem
-      left={child ? <Avatar name={m.full_name} /> : <IconTile name="musical-notes" />}
+      left={child ? <Avatar name={m.full_name} /> : <AcademyLogo url={logoUrl(m.academy?.logo_path)} name={m.academy?.name ?? 'Academy'} />}
       title={child ? m.full_name : (m.academy?.name ?? 'Academy')}
       subtitle={child ? `${m.academy?.name ?? ''} · ${line}` : line}
       right={right}

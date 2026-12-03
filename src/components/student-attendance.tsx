@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import type { CalendarData } from '@/components/attendance-calendar';
-import { Badge, Button, ErrorBox, Field, Icon, IconTile, List, ListItem, Text } from '@/components/ui';
+import { Badge, Button, ErrorBox, Field, Icon, IconTile, List, ListItem, Text, useColors } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { addDays, checkinWindow, formatClock, formatDate, getCurrentPosition, istNow, minutesToLabel, upcomingClassDates } from '@/lib/attendance';
 import { formatTime } from '@/lib/format';
@@ -193,6 +193,7 @@ export function LeavePanel({
   onChange: () => void;
 }) {
   const [reason, setReason] = useState('');
+  const c = useColors();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = istNow();
@@ -241,7 +242,7 @@ export function LeavePanel({
               key={d}
               left={
                 <View style={{ width: 44, alignItems: 'center' }}>
-                  <Text variant="caption" color={Colors.accent}>
+                  <Text variant="caption" color={c.accent}>
                     {formatDate(d).split(' ')[0]}
                   </Text>
                   <Text variant="heading">{Number(d.slice(8))}</Text>

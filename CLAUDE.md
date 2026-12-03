@@ -76,4 +76,10 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
   - Academy dashboard: summary hero, join requests on top, tabs Today / Students / Batches / Studio. Today = expandable class rows with quick ✓ / late / ✗ marking.
   - Student page: hero with today's check-in, tabs Attendance (week/month calendar with ✓/✗ markers, `components/attendance-calendar.tsx`) / Leave / Details.
   - Test academy has sample attendance for Nov 2026 (14 rows) to show the calendar; delete before the pilot.
+- 2026-12-03: Academy branding + keyboard fix (migration `..._academy_branding.sql`):
+  - `academies.brand_color` (hex, null = StudioPass blue) and `academies.logo_path` (file in public bucket `academy-logos`, folder = academy id; only the owner can write, via `private.owns_logo_folder`).
+  - Owner screen `academy/[id]/branding` (Studio tab -> "Logo and colour"): upload/change/remove logo (expo-image-picker, resized to 512 px with expo-image-manipulator), 10 colour swatches + custom hex. Saves straight away.
+  - Theming: `lib/brand.tsx` holds the active brand (`useColors()`, `useApplyBrand()`); `brandPalette()` in `constants/theme.ts` derives the accent colours. Dashboard/student page use their academy's brand; home uses it when the user has exactly one academy. Sign-in/onboarding always StudioPass blue; last brand remembered in AsyncStorage and cleared on sign-out. Logo shows in heroes, lists and the side menu. Status colours (present/late/absent) never change.
+  - Keyboard: `Screen` measures the keyboard and lifts the page, then scrolls the focused field (plus the button under it) into view. Needed because Android edge-to-edge doesn't resize the window.
+  - Test academy is now Pink with a generated "TDS" test logo; change or remove it from the Logo and colour screen.
 - Next: test check-in on the phone with real GPS (temporarily move the test batch to the current time), then create an Expo account + EAS development build to get real push. Then Phase 3 (fees).

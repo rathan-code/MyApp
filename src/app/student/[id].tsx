@@ -6,6 +6,7 @@ import { AttendanceCalendar } from '@/components/attendance-calendar';
 import { StatusBadge } from '@/components/status-badge';
 import { LeavePanel, TodayCheckIn, toCalendar, useStudentAttendance, type CheckinAcademy } from '@/components/student-attendance';
 import {
+  AcademyLogo,
   Accordion,
   Avatar,
   Badge,
@@ -22,9 +23,11 @@ import {
   Section,
   Segmented,
   Text,
+  useColors,
 } from '@/components/ui';
-import { Colors } from '@/constants/theme';
+import { withAlpha } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { logoUrl, useApplyBrand } from '@/lib/brand';
 import { formatDays, formatPhone, formatRupees, formatTime, normalizeIndianPhone } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
 import type { Academy, Batch, Guardian, Student } from '@/lib/types';
@@ -32,7 +35,7 @@ import { must, useLoad } from '@/lib/use-load';
 
 type Detail = Student & {
   decided_at: string | null;
-  academy: (Pick<Academy, 'name' | 'address' | 'owner_id'> & CheckinAcademy) | null;
+  academy: (Pick<Academy, 'name' | 'address' | 'owner_id' | 'brand_color' | 'logo_path'> & CheckinAcademy) | null;
   batch: Batch | null;
   guardians: Guardian[];
 };
@@ -50,13 +53,16 @@ export default function StudentPage() {
       await supabase
         .from('students')
         .select(
-          '*, academy:academies(name, address, owner_id, latitude, checkin_open_before_min, late_after_min, checkin_close_after_min), batch:batches(*), guardians(id, full_name, phone, user_id)',
+          '*, academy:academies(name, address, owner_id, brand_color, logo_path, latitude, checkin_open_before_min, late_after_min, checkin_close_after_min), batch:batches(*), guardians(id, full_name, phone, user_id)',
         )
         .eq('id', id)
         .single<Detail>(),
     ),
   );
   const att = useStudentAttendance(id, s?.batch_id);
+  const c = useColors();
+  // Students and parents see their academy's colour and logo
+  useApplyBrand(s ? s.academy : undefined);
 
   if (loading) return <Loading />;
   if (!s) return <Screen><ErrorBox message={loadError ?? 'Not found.'} /></Screen>;
@@ -74,10 +80,11 @@ export default function StudentPage() {
           eyebrow={s.academy?.name}
           title={s.full_name}
           subtitle={s.batch ? `${s.batch.name} · ${formatDays(s.batch.days)} · ${formatTime(s.batch.start_time)}` : 'No batch yet'}
-          left={<Avatar name={s.full_name} size={56} />}>
+          left={<Avatar name={s.full_name} size={56} />}
+          right={s.academy ? <AcademyLogo url={logoUrl(s.academy.logo_path)} name={s.academy.name} size={44} /> : undefined}>
           {s.status !== 'approved' && <StatusBadge status={s.status} />}
           {active && (
-            <View style={{ backgroundColor: Colors.background, borderRadius: 16, padding: 16, boxShadow: '0 2px 10px rgba(31, 111, 235, 0.08)' }}>
+            <View style={{ backgroundColor: c.background, borderRadius: 16, padding: 16, boxShadow: `0 2px 10px ${withAlpha(c.accent, 0.1)}` }}>
               <TodayCheckIn
                 studentId={s.id}
                 academy={s.academy!}
@@ -154,7 +161,7 @@ function Details({ s, canAddParent, onChange }: { s: Detail; canAddParent: boole
     <View style={{ gap: 24 }}>
       <Section title="Class">
         <List>
-          <ListItem left={<IconTile name="business-outline" />} title={s.academy?.name ?? 'Academy'} subtitle={s.academy?.address ?? undefined} />
+          <ListItem left={<AcademyLogo url={logoUrl(s.academy?.logo_path)} name={s.academy?.name ?? 'Academy'} size={40} />} title={s.academy?.name ?? 'Academy'} subtitle={s.academy?.address ?? undefined} />
           {s.batch && (
             <ListItem
               left={<IconTile name="calendar-outline" />}

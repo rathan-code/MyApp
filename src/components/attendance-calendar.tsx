@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 
-import { Icon, IconButton, Segmented, Stat, Text, toneColors, type IconName } from '@/components/ui';
-import { Colors } from '@/constants/theme';
+import { Icon, IconButton, Segmented, Stat, Text, toneColors, useColors, type IconName } from '@/components/ui';
+import { Colors, mix } from '@/constants/theme';
 import { MONTHS, addDays, attendancePercent, dayOfWeek, istNow } from '@/lib/attendance';
 import { DAY_NAMES } from '@/lib/format';
 import type { Attendance, AttendanceStatus } from '@/lib/types';
@@ -46,6 +46,7 @@ export function startOfWeek(date: string): string {
 
 /** One round marker for a day */
 export function DayMarker({ state, size = 26 }: { state: DayState; size?: number }) {
+  const c = useColors();
   const m = MARKERS[state];
   if (m) {
     const [bg, fg] = toneColors(m.tone);
@@ -57,14 +58,14 @@ export function DayMarker({ state, size = 26 }: { state: DayState; size?: number
     );
   }
   if (state === 'today') {
-    return <View style={[styles.marker, { width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: Colors.accent }]} />;
+    return <View style={[styles.marker, { width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.accent }]} />;
   }
   if (state === 'upcoming' || state === 'unmarked') {
     // A small dot: a class day with nothing recorded (yet)
     const dot = Math.max(6, Math.round(size * 0.28));
     return (
       <View style={[styles.marker, { width: size, height: size }]}>
-        <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: state === 'upcoming' ? '#A9C8F5' : Colors.border }} />
+        <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: state === 'upcoming' ? mix(c.accent, '#FFFFFF', 0.6) : c.border }} />
       </View>
     );
   }
@@ -73,6 +74,7 @@ export function DayMarker({ state, size = 26 }: { state: DayState; size?: number
 
 /** Small row of this week's markers (used in lists) */
 export function WeekStrip({ data }: { data: CalendarData }) {
+  const c = useColors();
   const today = istNow().date;
   const start = startOfWeek(today);
   return (
@@ -81,7 +83,7 @@ export function WeekStrip({ data }: { data: CalendarData }) {
         const d = addDays(start, i);
         return (
           <View key={d} style={{ alignItems: 'center', gap: 4, flex: 1 }}>
-            <Text variant="small" muted style={d === today ? { color: Colors.accent, fontWeight: '800' } : undefined}>
+            <Text variant="small" muted style={d === today ? { color: c.accent, fontWeight: '800' } : undefined}>
               {DAY_NAMES[dayOfWeek(d)][0]}
             </Text>
             <DayMarker state={dayState(d, data, today)} size={24} />
@@ -117,6 +119,8 @@ export function Legend() {
 export function AttendanceCalendar({ data }: { data: CalendarData }) {
   const today = istNow().date;
   const [mode, setMode] = useState<'week' | 'month'>('week');
+  const c = useColors();
+  const todayStyle = { backgroundColor: c.accent, color: c.onAccent };
   const [anchor, setAnchor] = useState(today);
 
   const weekStart = startOfWeek(anchor);
@@ -187,7 +191,7 @@ export function AttendanceCalendar({ data }: { data: CalendarData }) {
             const d = addDays(weekStart, i);
             return (
               <View key={d} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-                <RNText style={[styles.dateNum, d === today && styles.todayNum]}>{Number(d.slice(8))}</RNText>
+                <RNText style={[styles.dateNum, d === today && todayStyle]}>{Number(d.slice(8))}</RNText>
                 <DayMarker state={dayState(d, data, today)} size={34} />
               </View>
             );
@@ -208,7 +212,7 @@ export function AttendanceCalendar({ data }: { data: CalendarData }) {
                         { fontSize: 13 },
                         !inMonth && { color: 'transparent' },
                         inMonth && state === 'none' && { color: Colors.textFaint, fontWeight: '500' },
-                        inMonth && d === today && styles.todayNum,
+                        inMonth && d === today && todayStyle,
                       ]}>
                       {Number(d.slice(8))}
                     </RNText>
@@ -238,7 +242,6 @@ const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const styles = StyleSheet.create({
   marker: { alignItems: 'center', justifyContent: 'center' },
   dateNum: { fontSize: 15, fontWeight: '700', color: Colors.text, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 10, overflow: 'hidden' },
-  todayNum: { backgroundColor: Colors.accent, color: '#fff' },
   summary: {
     gap: 6,
     flexDirection: 'row',

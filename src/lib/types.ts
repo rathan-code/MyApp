@@ -20,6 +20,8 @@ export type Academy = {
   checkin_open_before_min: number;
   late_after_min: number;
   checkin_close_after_min: number;
+  brand_color: string | null;
+  logo_path: string | null;
 };
 
 export type Batch = {

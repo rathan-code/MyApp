@@ -5,6 +5,7 @@ import { Linking, Share, View } from 'react-native';
 import { WeekStrip, type CalendarData } from '@/components/attendance-calendar';
 import { TodayClasses } from '@/components/today-classes';
 import {
+  AcademyLogo,
   Accordion,
   Avatar,
   Badge,
@@ -25,8 +26,10 @@ import {
   Segmented,
   Stat,
   Text,
+  useColors,
 } from '@/components/ui';
 import { Colors } from '@/constants/theme';
+import { useApplyBrand, logoUrl } from '@/lib/brand';
 import { addDays, attendancePercent, istNow, mapsLink } from '@/lib/attendance';
 import { formatDays, formatPhone, formatRupees, formatTime } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
@@ -47,6 +50,7 @@ export default function AcademyDashboard() {
   const [tab, setTab] = useState<Tab>('today');
   const [deciding, setDeciding] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const c = useColors();
 
   const { data, loading, error, reload } = useLoad(async () => {
     const since = addDays(istNow().date, -70);
@@ -91,6 +95,9 @@ export default function AcademyDashboard() {
     else reload();
   }
 
+  // Everyone in this academy sees its colour and logo
+  useApplyBrand(data ? data.academy : undefined);
+
   if (loading) return <Loading />;
   if (!data) return <Screen><ErrorBox message={error ?? 'Academy not found.'} /></Screen>;
 
@@ -127,9 +134,10 @@ export default function AcademyDashboard() {
       hero={
         <Hero
           eyebrow="Academy"
+          left={<AcademyLogo url={logoUrl(academy.logo_path)} name={academy.name} size={52} />}
           title={academy.name}
           subtitle={academy.address}
-          right={<IconButton icon="share-social-outline" label="Share academy code" onPress={shareCode} filled color={Colors.accent} />}>
+          right={<IconButton icon="share-social-outline" label="Share academy code" onPress={shareCode} filled color={c.accent} />}>
           <Row style={{ flexWrap: 'nowrap' }}>
             <Stat value={active.length} label="Students" />
             <Stat value={batches.length} label="Batches" />
@@ -284,7 +292,7 @@ export default function AcademyDashboard() {
         <View style={{ gap: 24 }}>
           <Section title="Academy code">
             <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
-              <Text selectable color={Colors.accent} style={{ fontSize: 36, fontWeight: '800', letterSpacing: 8 }}>
+              <Text selectable color={c.accent} style={{ fontSize: 36, fontWeight: '800', letterSpacing: 8 }}>
                 {academy.code}
               </Text>
               <Text muted variant="small" center>
@@ -292,6 +300,20 @@ export default function AcademyDashboard() {
               </Text>
             </View>
             <Button title="Share code" kind="secondary" icon="share-social-outline" onPress={shareCode} />
+          </Section>
+          <Section title="Look of your academy">
+            <List>
+              <ListItem
+                left={<AcademyLogo url={logoUrl(academy.logo_path)} name={academy.name} size={40} />}
+                title="Logo and colour"
+                subtitle={
+                  academy.logo_path || academy.brand_color
+                    ? 'Students and parents see your logo and colour in the app'
+                    : 'Add your logo and pick your colour'
+                }
+                onPress={() => router.push(`/academy/${academy.id}/branding`)}
+              />
+            </List>
           </Section>
           <Section title="Check-in">
             <List>

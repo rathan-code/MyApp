@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useMenu } from '@/components/app-menu';
-import { EmptyState, ErrorBox, IconTile, List, ListItem, Loading, Notice, Screen, Section, Text, type IconName } from '@/components/ui';
-import { Colors } from '@/constants/theme';
+import { EmptyState, ErrorBox, IconTile, List, ListItem, Loading, Notice, Screen, Section, Text, useColors, type IconName } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatClock, formatDate, istNow } from '@/lib/attendance';
 import { openNotification, pushSupported } from '@/lib/push';
@@ -26,6 +25,7 @@ function istDate(iso: string) {
 export default function Notifications() {
   const { session } = useAuth();
   const { refreshUnread } = useMenu();
+  const c = useColors();
   const uid = session!.user.id;
 
   const { data, loading, error, reload } = useLoad(async () => {
@@ -83,12 +83,12 @@ export default function Notifications() {
                         <Text variant="small" muted>
                           {n.body}
                         </Text>
-                        <Text variant="small" color={Colors.textFaint}>
+                        <Text variant="small" color={c.textFaint}>
                           {g.title === 'Today' ? formatClock(n.created_at) : `${formatDate(istDate(n.created_at))}, ${formatClock(n.created_at)}`}
                         </Text>
                       </View>
                     }
-                    right={!n.read_at ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.accent }} /> : undefined}
+                    right={!n.read_at ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.accent }} /> : undefined}
                     onPress={() => openNotification(n.data)}
                   />
                 );

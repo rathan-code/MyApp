@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Children, Fragment, isValidElement, useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
+import { Image } from 'expo-image';
+import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ComponentProps, type ComponentRef, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -10,24 +11,24 @@ import {
   Text as RNText,
   TextInput,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
-import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, Radius, Spacing, withAlpha, type Palette } from '@/constants/theme';
+import { useColors } from '@/lib/brand';
+
+export { useColors };
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
 
-/** The app always uses the light blue-and-white theme */
-export function useColors() {
-  return Colors;
-}
-
-export function toneColors(tone: Tone): [bg: string, fg: string] {
-  const c = Colors;
+/** Background and foreground colour for a tone (pass the palette from useColors to get brand colours) */
+export function toneColors(tone: Tone, c: Palette = Colors): [bg: string, fg: string] {
   return {
     neutral: [c.backgroundSelected, c.textSecondary],
     accent: [c.accentSoft, c.accent],
@@ -42,6 +43,50 @@ export function Icon({ name, size = 20, color = Colors.text, style }: { name: Ic
   return <Ionicons name={name} size={size} color={color} style={style} />;
 }
 
+/** Keeps the text field being typed in above the phone keyboard */
+function useKeyboardLift() {
+  const boxRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollYRef = useRef(0);
+  const [lift, setLift] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      const keyboardTop = e.endCoordinates.screenY;
+      boxRef.current?.measureInWindow((_x, y, _w, h) => {
+        // How much of this screen the keyboard covers
+        setLift(Math.max(0, y + h - keyboardTop));
+        // Once the screen has shrunk, scroll the focused field into view
+        setTimeout(() => {
+          const input = TextInput.State.currentlyFocusedInput();
+          if (!input || !scrollRef.current) return;
+          scrollRef.current.measureInWindow((_sx, sy, _sw, sh) => {
+            input.measureInWindow((_ix, iy, _iw, ih) => {
+              const visibleBottom = Math.min(sy + sh, keyboardTop);
+              // leave room for the button under the field (e.g. Send code)
+              const below = iy + ih + 80 - visibleBottom;
+              if (below > 0) scrollRef.current?.scrollTo({ y: scrollYRef.current + below, animated: true });
+            });
+          });
+        }, ios ? 300 : 80);
+      });
+    });
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setLift(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollYRef.current = e.nativeEvent.contentOffset.y;
+  };
+
+  return { boxRef, scrollRef, onScroll, lift };
+}
+
 /** Scrollable page. `hero` sits full-width at the top; `footer` stays pinned at the bottom. */
 export function Screen({
   children,
@@ -49,20 +94,25 @@ export function Screen({
   hero,
   tint,
 }: PropsWithChildren<{ footer?: ReactNode; hero?: ReactNode; tint?: boolean }>) {
+  const c = useColors();
+  const { boxRef, scrollRef, onScroll, lift } = useKeyboardLift();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: tint ? Colors.accentTint : Colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: Spacing.five }} keyboardShouldPersistTaps="handled">
+    <View ref={boxRef} style={{ flex: 1, backgroundColor: tint ? c.accentTint : c.background, paddingBottom: lift }}>
+      <ScrollView
+        ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: Spacing.five }}
+        keyboardShouldPersistTaps="handled">
         {hero}
         <View style={styles.inner}>{children}</View>
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-/** Light-blue header block at the top of a screen */
+/** Light tinted header block at the top of a screen */
 export function Hero({
   title,
   subtitle,
@@ -71,13 +121,18 @@ export function Hero({
   right,
   children,
 }: PropsWithChildren<{ title: string; subtitle?: string | null; eyebrow?: string; left?: ReactNode; right?: ReactNode }>) {
+  const c = useColors();
   return (
-    <View style={styles.hero}>
+    <View style={[styles.hero, { backgroundColor: c.accentTint }]}>
       <View style={styles.heroInner}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
           {left}
           <View style={{ flex: 1, gap: 2 }}>
-            {eyebrow ? <Text variant="caption" color={Colors.accent}>{eyebrow}</Text> : null}
+            {eyebrow ? (
+              <Text variant="caption" color={c.accent} numberOfLines={1}>
+                {eyebrow}
+              </Text>
+            ) : null}
             <Text variant="title" numberOfLines={2}>
               {title}
             </Text>
@@ -87,6 +142,33 @@ export function Hero({
         </View>
         {children}
       </View>
+    </View>
+  );
+}
+
+/** The academy's logo, or its initials when it has no logo */
+export function AcademyLogo({ url, name, size = 44 }: { url?: string | null; name: string; size?: number }) {
+  const c = useColors();
+  const radius = Math.round(size * 0.28);
+  if (url) {
+    return (
+      <Image
+        source={{ uri: url }}
+        contentFit="contain"
+        accessibilityLabel={`${name} logo`}
+        style={{ width: size, height: size, borderRadius: radius, backgroundColor: '#fff', borderWidth: 1, borderColor: c.border }}
+      />
+    );
+  }
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+  return (
+    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+      <RNText style={{ color: c.onAccent, fontWeight: '800', fontSize: size * 0.36 }}>{initials || '?'}</RNText>
     </View>
   );
 }
@@ -129,7 +211,7 @@ type ButtonProps = {
 };
 
 export function Button({ title, onPress, kind = 'primary', icon, loading, disabled, style, small }: ButtonProps) {
-  const c = Colors;
+  const c = useColors();
   const bg = { primary: c.accent, secondary: c.accentSoft, outline: c.background, ghost: 'transparent', danger: c.dangerSoft }[kind];
   const fg = { primary: c.onAccent, secondary: c.accent, outline: c.accent, ghost: c.accent, danger: c.danger }[kind];
   const off = disabled || loading;
@@ -143,7 +225,7 @@ export function Button({ title, onPress, kind = 'primary', icon, loading, disabl
         styles.button,
         small && styles.buttonSmall,
         kind === 'outline' && { borderWidth: 1.5, borderColor: c.accent },
-        kind === 'primary' && !off && styles.buttonShadow,
+        kind === 'primary' && !off && { boxShadow: `0 4px 12px ${withAlpha(c.accent, 0.25)}` },
         { backgroundColor: bg, opacity: off ? 0.5 : pressed ? 0.85 : 1 },
         style,
       ]}>
@@ -177,17 +259,14 @@ export function IconButton({
   size?: number;
   filled?: boolean;
 }) {
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [
-        styles.iconButton,
-        filled && { backgroundColor: Colors.accentSoft },
-        pressed && { backgroundColor: Colors.backgroundSelected },
-      ]}>
+      style={({ pressed }) => [styles.iconButton, filled && { backgroundColor: c.accentSoft }, pressed && { backgroundColor: c.backgroundSelected }]}>
       <Icon name={icon} size={size} color={color} />
       {badge ? (
         <View style={styles.iconBadge}>
@@ -206,7 +285,7 @@ export function Field({
   ...input
 }: TextInputProps & { label: string; hint?: string; error?: string; icon?: IconName }) {
   const [focused, setFocused] = useState(false);
-  const c = Colors;
+  const c = useColors();
   return (
     <View style={{ gap: 6 }}>
       <Text variant="label">{label}</Text>
@@ -218,6 +297,7 @@ export function Field({
         {icon ? <Icon name={icon} size={18} color={focused ? c.accent : c.textFaint} /> : null}
         <TextInput
           placeholderTextColor={c.textFaint}
+          selectionColor={c.accent}
           {...input}
           onFocus={(e) => {
             setFocused(true);
@@ -244,7 +324,7 @@ export function Field({
 }
 
 export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: Tone; icon?: IconName }) {
-  const [bg, fg] = toneColors(tone);
+  const [bg, fg] = toneColors(tone, useColors());
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
       {icon ? <Icon name={icon} size={12} color={fg} /> : null}
@@ -255,7 +335,7 @@ export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?:
 
 /** A pill that can be on or off (weekday and option pickers) */
 export function Chip({ label, selected, onPress, icon }: { label: string; selected: boolean; onPress: () => void; icon?: IconName }) {
-  const c = Colors;
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -282,12 +362,13 @@ export function OptionRow({
   selected: boolean;
   onPress: () => void;
 }) {
+  const c = useColors();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={[styles.option, { borderColor: selected ? Colors.accent : Colors.border, backgroundColor: selected ? Colors.accentTint : Colors.background }]}>
+      style={[styles.option, { borderColor: selected ? c.accent : c.border, backgroundColor: selected ? c.accentTint : c.background }]}>
       <IconTile name={icon} tone={selected ? 'accent' : 'neutral'} />
       <View style={{ flex: 1 }}>
         <Text variant="label" style={{ fontSize: 16 }}>
@@ -299,7 +380,7 @@ export function OptionRow({
           </Text>
         ) : null}
       </View>
-      <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? Colors.accent : Colors.textFaint} />
+      <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={selected ? c.accent : c.textFaint} />
     </Pressable>
   );
 }
@@ -317,8 +398,9 @@ export function Segmented<T extends string>({
   /** Small inline toggle instead of full-width tabs */
   compact?: boolean;
 }) {
+  const c = useColors();
   return (
-    <View style={[styles.segmented, compact && { alignSelf: 'flex-start', padding: 3, borderRadius: 10 }]}>
+    <View style={[styles.segmented, { backgroundColor: c.backgroundSelected }, compact && { alignSelf: 'flex-start', padding: 3, borderRadius: 10 }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -327,8 +409,12 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, compact && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 7 }, on && styles.segmentOn]}>
-            <RNText style={{ fontWeight: '700', fontSize: 14, color: on ? Colors.accent : Colors.textSecondary }}>{o.label}</RNText>
+            style={[
+              styles.segment,
+              compact && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 7 },
+              on && styles.segmentOn,
+            ]}>
+            <RNText style={{ fontWeight: '700', fontSize: 14, color: on ? c.accent : c.textSecondary }}>{o.label}</RNText>
             {o.badge ? (
               <View style={[styles.iconBadge, { position: 'relative', top: 0, right: 0 }]}>
                 <RNText style={styles.iconBadgeText}>{o.badge}</RNText>
@@ -357,7 +443,7 @@ export function Notice({
   icon,
   action,
 }: PropsWithChildren<{ tone?: Tone; icon?: IconName; action?: ReactNode }>) {
-  const [bg, fg] = toneColors(tone);
+  const [bg, fg] = toneColors(tone, useColors());
   return (
     <View style={[styles.notice, { backgroundColor: bg }]}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -384,10 +470,11 @@ export function Section({ title, action, children }: PropsWithChildren<{ title: 
 
 /** Small text-style action for section headers */
 export function LinkButton({ title, onPress, icon }: { title: string; onPress: () => void; icon?: IconName }) {
+  const c = useColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      {icon ? <Icon name={icon} size={16} color={Colors.accent} /> : null}
-      <RNText style={{ color: Colors.accent, fontWeight: '700', fontSize: 14 }}>{title}</RNText>
+      {icon ? <Icon name={icon} size={16} color={c.accent} /> : null}
+      <RNText style={{ color: c.accent, fontWeight: '700', fontSize: 14 }}>{title}</RNText>
     </Pressable>
   );
 }
@@ -408,7 +495,7 @@ export function List({ children }: PropsWithChildren) {
 }
 
 export function Avatar({ name, size = 40, tone = 'accent' }: { name: string; size?: number; tone?: Tone }) {
-  const [bg, fg] = toneColors(tone);
+  const [bg, fg] = toneColors(tone, useColors());
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -424,7 +511,7 @@ export function Avatar({ name, size = 40, tone = 'accent' }: { name: string; siz
 
 /** Rounded square with an icon, used at the start of rows */
 export function IconTile({ name, tone = 'accent', size = 40 }: { name: IconName; tone?: Tone; size?: number }) {
-  const [bg, fg] = toneColors(tone);
+  const [bg, fg] = toneColors(tone, useColors());
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={size * 0.5} color={fg} />
@@ -442,6 +529,7 @@ type ListItemProps = {
 };
 
 export function ListItem({ title, subtitle, left, right, onPress, chevron = !!onPress }: ListItemProps) {
+  const c = useColors();
   const body = (
     <>
       {left}
@@ -458,12 +546,12 @@ export function ListItem({ title, subtitle, left, right, onPress, chevron = !!on
         )}
       </View>
       {right}
-      {chevron ? <Icon name="chevron-forward" size={18} color={Colors.textFaint} /> : null}
+      {chevron ? <Icon name="chevron-forward" size={18} color={c.textFaint} /> : null}
     </>
   );
   if (!onPress) return <View style={styles.listItem}>{body}</View>;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: Colors.backgroundElement }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: c.backgroundElement }]}>
       {body}
     </Pressable>
   );
@@ -479,13 +567,14 @@ export function Accordion({
   children,
 }: PropsWithChildren<Omit<ListItemProps, 'onPress' | 'chevron'> & { defaultOpen?: boolean }>) {
   const [open, setOpen] = useState(defaultOpen);
+  const c = useColors();
   return (
     <View>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: Colors.backgroundElement }]}>
+        style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: c.backgroundElement }]}>
         {left}
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="label" style={{ fontSize: 15.5 }} numberOfLines={1}>
@@ -500,8 +589,8 @@ export function Accordion({
           )}
         </View>
         {right}
-        <View style={[styles.chevronWrap, open && { backgroundColor: Colors.accentSoft }]}>
-          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={open ? Colors.accent : Colors.textSecondary} />
+        <View style={[styles.chevronWrap, { backgroundColor: open ? c.accentSoft : c.backgroundElement }]}>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={open ? c.accent : c.textSecondary} />
         </View>
       </Pressable>
       {open ? <View style={styles.accordionBody}>{children}</View> : null}
@@ -511,7 +600,7 @@ export function Accordion({
 
 /** Big number with a label, for summary rows */
 export function Stat({ value, label, tone = 'accent' }: { value: string | number; label: string; tone?: Tone }) {
-  const [, fg] = toneColors(tone);
+  const [, fg] = toneColors(tone, useColors());
   return (
     <View style={{ flex: 1, gap: 2 }}>
       <RNText style={{ fontSize: 22, fontWeight: '800', color: tone === 'neutral' ? Colors.text : fg }}>{value}</RNText>
@@ -523,9 +612,10 @@ export function Stat({ value, label, tone = 'accent' }: { value: string | number
 }
 
 export function ProgressBar({ value, tone = 'accent' }: { value: number; tone?: Tone }) {
-  const [, fg] = toneColors(tone);
+  const c = useColors();
+  const [, fg] = toneColors(tone, c);
   return (
-    <View style={styles.progressTrack}>
+    <View style={[styles.progressTrack, { backgroundColor: c.backgroundSelected }]}>
       <View style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`, height: '100%', backgroundColor: fg, borderRadius: 99 }} />
     </View>
   );
@@ -557,9 +647,10 @@ export function Row({ children, style }: PropsWithChildren<{ style?: StyleProp<V
 }
 
 export function Loading() {
+  const c = useColors();
   return (
     <View style={styles.loading}>
-      <ActivityIndicator size="large" color={Colors.accent} />
+      <ActivityIndicator size="large" color={c.accent} />
     </View>
   );
 }
@@ -580,7 +671,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.background,
   },
-  hero: { backgroundColor: Colors.accentTint, borderBottomWidth: 1, borderColor: Colors.border },
+  hero: { borderBottomWidth: 1, borderColor: Colors.border },
   heroInner: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -599,7 +690,6 @@ const styles = StyleSheet.create({
   caption: { fontSize: 12, fontWeight: '700', lineHeight: 16, letterSpacing: 0.8, textTransform: 'uppercase' },
   button: { minHeight: 50, borderRadius: Radius.md, paddingHorizontal: Spacing.three, alignItems: 'center', justifyContent: 'center' },
   buttonSmall: { minHeight: 36, borderRadius: 10, paddingHorizontal: 14 },
-  buttonShadow: { boxShadow: '0 4px 12px rgba(31, 111, 235, 0.25)' },
   buttonText: { fontSize: 16, fontWeight: '700' },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   iconBadge: {
@@ -623,16 +713,16 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12, fontWeight: '700' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, borderWidth: 1.5 },
-  segmented: { flexDirection: 'row', backgroundColor: Colors.backgroundSelected, borderRadius: Radius.md, padding: 4, gap: 4 },
+  segmented: { flexDirection: 'row', borderRadius: Radius.md, padding: 4, gap: 4 },
   segment: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 9 },
   segmentOn: { backgroundColor: Colors.background, boxShadow: '0 1px 4px rgba(14, 26, 43, 0.12)' },
   notice: { borderRadius: Radius.md, padding: 14, gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, minHeight: 24 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: Colors.border },
   listItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderRadius: Radius.sm },
-  chevronWrap: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.backgroundElement },
+  chevronWrap: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   accordionBody: { paddingBottom: Spacing.three, gap: Spacing.three },
-  progressTrack: { height: 6, borderRadius: 99, backgroundColor: Colors.backgroundSelected, overflow: 'hidden' },
+  progressTrack: { height: 6, borderRadius: 99, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
 });

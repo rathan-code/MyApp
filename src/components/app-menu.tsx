@@ -3,9 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useState, type Props
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar, Badge, Icon, IconButton, Text, type IconName } from '@/components/ui';
+import { AcademyLogo, Avatar, Badge, Icon, IconButton, Text, useColors, type IconName } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { useBrand } from '@/lib/brand';
 import { formatPhone } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 
@@ -25,6 +26,8 @@ export function MenuProvider({ children }: PropsWithChildren) {
   const [visible, setVisible] = useState(false);
   const [unread, setUnread] = useState(0);
   const [slide] = useState(() => new Animated.Value(0));
+  const c = useColors();
+  const brand = useBrand();
 
   const refreshUnread = useCallback(async () => {
     if (!uid) return;
@@ -90,7 +93,15 @@ export function MenuProvider({ children }: PropsWithChildren) {
             { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 },
             { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-WIDTH, 0] }) }] },
           ]}>
-          <View style={styles.profile}>
+          {brand && (
+            <View style={styles.brand}>
+              <AcademyLogo url={brand.logoUrl} name={brand.name} size={44} />
+              <Text variant="heading" numberOfLines={2} style={{ flex: 1 }}>
+                {brand.name}
+              </Text>
+            </View>
+          )}
+          <View style={[styles.profile, { backgroundColor: c.accentTint }]}>
             <Avatar name={profile?.full_name ?? '?'} size={52} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="heading" numberOfLines={1}>
@@ -145,13 +156,14 @@ function MenuItem({
   right?: ReactNode;
   danger?: boolean;
 }) {
-  const color = danger ? Colors.danger : Colors.text;
+  const c = useColors();
+  const color = danger ? c.danger : c.text;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.item, pressed && { backgroundColor: Colors.accentSoft }]}>
-      <Icon name={icon} size={22} color={danger ? Colors.danger : Colors.accent} />
+      style={({ pressed }) => [styles.item, pressed && { backgroundColor: c.accentSoft }]}>
+      <Icon name={icon} size={22} color={danger ? c.danger : c.accent} />
       <Text variant="label" color={color} style={{ flex: 1, fontSize: 16 }}>
         {title}
       </Text>
@@ -193,8 +205,8 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
     borderRadius: 16,
-    backgroundColor: Colors.accentTint,
   },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 13, borderRadius: 12 },
   group: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
 });

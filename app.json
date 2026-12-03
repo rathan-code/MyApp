@@ -47,6 +47,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "StudioPass uses your photos only when you choose a logo for your academy.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "defaultChannel": "default"

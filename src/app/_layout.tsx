@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { AlertsButton, MenuButton, MenuProvider } from '@/components/app-menu';
 import { EmptyState, Loading, Screen } from '@/components/ui';
+import { restoreBrand, setBrand, useColors } from '@/lib/brand';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { listenForPushTaps, registerForPush } from '@/lib/push';
@@ -12,20 +13,13 @@ import { isConfigured } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
-// The app always uses the light blue-and-white theme
-const theme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: Colors.accent,
-    background: Colors.background,
-    card: Colors.background,
-    text: Colors.text,
-    border: Colors.border,
-  },
-};
-
 export default function RootLayout() {
+  // Light theme; the accent colour follows the academy brand after sign-in
+  const c = useColors();
+  const theme = {
+    ...DefaultTheme,
+    colors: { ...DefaultTheme.colors, primary: c.accent, background: c.background, card: c.background, text: c.text, border: c.border },
+  };
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="dark" />
@@ -45,9 +39,18 @@ function AppStack() {
   const ready = signedIn && !!profile;
   const userId = ready ? session.user.id : null;
 
+  const c = useColors();
+
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
+
+  // Signed out or setting up: always the StudioPass colours. Signed in: open in the last academy colours.
+  useEffect(() => {
+    if (loading) return;
+    if (ready) restoreBrand();
+    else setBrand(null);
+  }, [loading, ready]);
 
   // Phone alerts: save this phone's push token for the signed-in user and open the right screen on tap
   useEffect(() => {
@@ -64,8 +67,8 @@ function AppStack() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: Colors.accentTint },
-        headerTintColor: Colors.accent,
+        headerStyle: { backgroundColor: c.accentTint },
+        headerTintColor: c.accent,
         headerTitleStyle: { color: Colors.text, fontWeight: '700', fontSize: 17 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: Colors.background },
@@ -87,6 +90,7 @@ function AppStack() {
         <Stack.Screen name="academy/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="academy/[id]/batch-new" options={{ title: 'New batch', headerStyle: { backgroundColor: Colors.background } }} />
         <Stack.Screen name="academy/[id]/location" options={{ title: 'Studio location', headerStyle: { backgroundColor: Colors.background } }} />
+        <Stack.Screen name="academy/[id]/branding" options={{ title: 'Logo and colour', headerStyle: { backgroundColor: Colors.background } }} />
         <Stack.Screen name="join" options={{ title: 'Join an academy', headerStyle: { backgroundColor: Colors.background } }} />
         <Stack.Screen name="student/[id]" options={{ title: '' }} />
         <Stack.Screen name="notifications" options={{ title: 'Alerts', headerRight: undefined, headerStyle: { backgroundColor: Colors.background } }} />
