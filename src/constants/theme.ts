@@ -4,45 +4,45 @@
  * The app always uses the light theme. Academies can swap the green for their own brand colour.
  */
 
-import '@/global.css';
+import "@/global.css";
 
 export const Colors = {
   // Brand (ledger green). Replaced by the academy's colour when it has one.
-  accent: '#0E7C66', // buttons, links, selected things
-  accentDark: '#095C4C', // pressed, text on soft green
-  accentSoft: '#E3F3EE', // soft green fills: selected rows, info pills
-  accentTint: '#F4F7F5', // page tint, soft cards and stat boxes
-  onAccent: '#FFFFFF',
+  accent: "#0E7C66", // buttons, links, selected things
+  accentDark: "#095C4C", // pressed, text on soft green
+  accentSoft: "#E3F3EE", // soft green fills: selected rows, info pills
+  accentTint: "#F4F7F5", // page tint, soft cards and stat boxes
+  onAccent: "#FFFFFF",
 
   // Coral: paying and overdue
-  coral: '#E85A2C',
-  coralSoft: '#FDEBE4',
-  coralBorder: '#F8C9B6',
+  coral: "#E85A2C",
+  coralSoft: "#FDEBE4",
+  coralBorder: "#F8C9B6",
 
   // Warm yellow: highlights, progress on green, "due soon"
-  yellow: '#FFC83D',
+  yellow: "#FFC83D",
 
   // Surfaces and text
-  background: '#FFFFFF',
-  backgroundElement: '#F4F7F5', // soft surfaces, inputs
-  backgroundSelected: '#EAF0EC',
-  ink: '#16211E', // selected chips, dark player
-  text: '#16211E',
-  textSecondary: '#5F6E69',
-  textFaint: '#93A19C',
-  border: '#E4EAE7',
-  divider: '#E4EAE7',
+  background: "#FFFFFF",
+  backgroundElement: "#F4F7F5", // soft surfaces, inputs
+  backgroundSelected: "#EAF0EC",
+  ink: "#16211E", // selected chips, dark player
+  text: "#16211E",
+  textSecondary: "#5F6E69",
+  textFaint: "#93A19C",
+  border: "#E4EAE7",
+  divider: "#E4EAE7",
 
   // Status
-  success: '#15803D',
-  successSoft: '#E2F5E8',
-  warning: '#9A6700', // "due" and late
-  warningSoft: '#FFF4D6',
-  danger: '#D93D42',
-  dangerSoft: '#FDE6E7',
-  info: '#1373B9', // leave
-  infoSoft: '#E3F0FA',
-  whatsapp: '#1FA855',
+  success: "#15803D",
+  successSoft: "#E2F5E8",
+  warning: "#9A6700", // "due" and late
+  warningSoft: "#FFF4D6",
+  danger: "#D93D42",
+  dangerSoft: "#FDE6E7",
+  info: "#1373B9", // leave
+  infoSoft: "#E3F0FA",
+  whatsapp: "#1FA855",
 } as const;
 
 export type ThemeColor = keyof typeof Colors;
@@ -63,17 +63,23 @@ export const MaxContentWidth = 640;
 
 /** Plus Jakarta Sans, one file per weight (Android needs the family name per weight) */
 export const Fonts = {
-  regular: 'PlusJakartaSans_400Regular',
-  medium: 'PlusJakartaSans_500Medium',
-  semibold: 'PlusJakartaSans_600SemiBold',
-  bold: 'PlusJakartaSans_700Bold',
-  extrabold: 'PlusJakartaSans_800ExtraBold',
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
 } as const;
 
 /** fontFamily for a weight, so custom-font text renders bold on every platform */
-export function font(weight: '400' | '500' | '600' | '700' | '800' = '400') {
+export function font(weight: "400" | "500" | "600" | "700" | "800" = "400") {
   return {
-    fontFamily: { '400': Fonts.regular, '500': Fonts.medium, '600': Fonts.semibold, '700': Fonts.bold, '800': Fonts.extrabold }[weight],
+    fontFamily: {
+      "400": Fonts.regular,
+      "500": Fonts.medium,
+      "600": Fonts.semibold,
+      "700": Fonts.bold,
+      "800": Fonts.extrabold,
+    }[weight],
   };
 }
 
@@ -81,16 +87,16 @@ export type Palette = { [K in ThemeColor]: string };
 
 /** Colours an academy owner can pick for their academy (the first is the StudioPass default) */
 export const BRAND_COLORS = [
-  { name: 'Green', value: '#0E7C66' },
-  { name: 'Blue', value: '#1F6FEB' },
-  { name: 'Indigo', value: '#4F46E5' },
-  { name: 'Purple', value: '#7C3AED' },
-  { name: 'Pink', value: '#DB2777' },
-  { name: 'Red', value: '#DC2626' },
-  { name: 'Orange', value: '#EA580C' },
-  { name: 'Gold', value: '#B7791F' },
-  { name: 'Teal', value: '#0D9488' },
-  { name: 'Charcoal', value: '#1F2937' },
+  { name: "Green", value: "#0E7C66" },
+  { name: "Blue", value: "#1F6FEB" },
+  { name: "Indigo", value: "#4F46E5" },
+  { name: "Purple", value: "#7C3AED" },
+  { name: "Pink", value: "#DB2777" },
+  { name: "Red", value: "#DC2626" },
+  { name: "Orange", value: "#EA580C" },
+  { name: "Gold", value: "#B7791F" },
+  { name: "Teal", value: "#0D9488" },
+  { name: "Charcoal", value: "#1F2937" },
 ] as const;
 
 export const DEFAULT_BRAND_COLOR = Colors.accent;
@@ -101,7 +107,17 @@ function toRgb(hex: string): [number, number, number] {
 }
 
 function toHex(rgb: number[]): string {
-  return '#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  return (
+    "#" +
+    rgb
+      .map((v) =>
+        Math.round(Math.max(0, Math.min(255, v)))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+      .toUpperCase()
+  );
 }
 
 /** Mix `hex` towards `other` by `amount` (0 = hex, 1 = other) */
@@ -138,7 +154,8 @@ export function nameColor(name: string): string {
   const l = 0.42;
   const k = (n: number) => (n + hue / 30) % 12;
   const a = s * Math.min(l, 1 - l);
-  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const f = (n: number) =>
+    l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
   return toHex([f(0) * 255, f(8) * 255, f(4) * 255]);
 }
 
@@ -146,20 +163,25 @@ const palettes = new Map<string, Palette>();
 
 /** The app palette with the accent colours taken from an academy's brand colour */
 export function brandPalette(color: string | null | undefined): Palette {
-  if (!color || !isHexColor(color) || color.toUpperCase() === DEFAULT_BRAND_COLOR) return Colors;
+  if (
+    !color ||
+    !isHexColor(color) ||
+    color.toUpperCase() === DEFAULT_BRAND_COLOR
+  )
+    return Colors;
   const key = color.toUpperCase();
   let p = palettes.get(key);
   if (!p) {
     // Very light colours would be unreadable as text and buttons, so darken them
     let accent = key;
-    while (luminance(accent) > 0.3) accent = mix(accent, '#000000', 0.12);
+    while (luminance(accent) > 0.3) accent = mix(accent, "#000000", 0.12);
     p = {
       ...Colors,
       accent,
-      accentDark: mix(accent, '#000000', 0.25),
-      accentSoft: mix(accent, '#FFFFFF', 0.88),
-      onAccent: '#FFFFFF',
-      backgroundSelected: mix(accent, '#F1F5F4', 0.9),
+      accentDark: mix(accent, "#000000", 0.25),
+      accentSoft: mix(accent, "#FFFFFF", 0.88),
+      onAccent: "#FFFFFF",
+      backgroundSelected: mix(accent, "#F1F5F4", 0.9),
     };
     palettes.set(key, p);
   }

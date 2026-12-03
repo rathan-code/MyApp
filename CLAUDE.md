@@ -6,6 +6,7 @@ Android app (also runs on iPhone and web) built with Expo / React Native.
 - Install packages: `npm install`
 - Start: `npx expo start`, then scan the QR code with the Expo Go app on an Android phone (same Wi-Fi)
 - Web preview: `npx expo start --web` (opens at http://localhost:8081)
+- Cloud (claude.ai/code) sessions: use the personal environment "MyApp" (allows mdqyopwdrvysiuxaiztg.supabase.co). Metro there does not hot-reload: restart `npx expo start --web --clear` after each change.
 
 ## Project layout
 - `src/app/` - screens (Expo Router: each file is a screen/route). Route guards in `src/app/_layout.tsx` (Stack.Protected: sign-in -> onboarding -> app)
@@ -31,7 +32,7 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
 - One app, roles per academy: owner (admin), staff, student, parent. Phone OTP sign-in.
 - Owner creates academy, batches, time slots, monthly fee; gets an academy code.
 - Student enters academy code -> owner gets push to approve -> student sees that academy. Parents link to child (invite by phone, or code + owner approval).
-- Attendance: student taps Check in; GPS must be within ~100 m of studio pin during slot window (15 min before to 15 min after start). Reject mock locations. Owner can correct by hand. Optional rotating QR on owner's phone.
+- Attendance: student scans the academy's QR code (poster at the studio) during the class window. Owner can correct by hand. (Was GPS check-in until the 2026-12-03 redesign.)
 - When a slot's window closes, students without check-in or leave are marked absent; push alert to student + parents.
 - Fees: monthly dues, reminders, pay online via gateway with split settlement straight to studio's bank (we never hold money); UPI AutoPay in v2; owner can record cash/direct UPI.
 - Announcements, leave requests, reports (collected vs pending, attendance %).
@@ -85,4 +86,11 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
   - Keyboard: `Screen` measures the keyboard and lifts the page, then scrolls the focused field (plus the button under it) into view. Needed because Android edge-to-edge doesn't resize the window.
   - Test academy is now Pink with a generated "TDS" test logo; change or remove it from the Logo and colour screen.
 - 2026-12-03 (in progress): Rebuilding the app to the new design (green/coral, bottom tabs, Plus Jakarta Sans, QR check-in instead of GPS, fees/payments, leads, practice music, staff, notices). Database migrations `..._phase3_fees_qr_and_more.sql` and `..._academy_contact_phone.sql` applied. All screens written; type-check and lint clean; web testing next.
-- Next (old): test check-in on the phone with real GPS (temporarily move the test batch to the current time), then create an Expo account + EAS development build to get real push. Then Phase 3 (fees).
+- 2026-12-03: Redesign done and tested in the web preview (owner, student and parent flows):
+  - Design (replaces the older blue/hamburger rules above): green + coral palette, Plus Jakarta Sans, cards, bottom tabs per role (owner/staff: Home, Members, Fees, Attendance, More; student/parent: Home, Pay, Attendance, Messages, Me). Welcome screen first for new users; Telugu/Hindi only on welcome, sign-in and onboarding so far.
+  - Check-in is QR (`checkin.tsx`, expo-camera + manual code; `academy/[id]/qr` shows/prints the poster, reset code). expo-location removed; GPS screens gone.
+  - Fees: fee plans, monthly dues, record payment (cash/UPI) with receipts (PDF/print/WhatsApp), UPI deep-link pay + "I've paid" claim that the owner confirms, reminders (in-app + WhatsApp text), waive dues.
+  - Also: leads + public booking page (`book/[code]`), staff, notices/templates, practice music (private bucket `practice-audio`, loop/speed player), reports, academy setup checklist, profile/contact phone, notification settings.
+  - Supabase advisors: only expected warnings (security definer RPCs check permissions inside; anon allowed for the public booking RPCs).
+- Not possible yet: Google login (no OAuth set up), card/netbanking/AutoPay (no payment gateway; UPI deep link only), automatic WhatsApp sending (needs WhatsApp Business API; app opens WhatsApp with the text), full Telugu/Hindi translation.
+- Next: test QR check-in and UPI payment on a real phone in Expo Go; Expo account + EAS development build for real push; choose payment gateway (KYC decision) and build it in test mode; translate remaining screens; clean test data before the pilot.

@@ -1,34 +1,52 @@
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect } from "react";
+import { View } from "react-native";
 
-import { useUnread } from '@/components/alerts';
-import { EmptyState, ErrorBox, IconTile, List, ListItem, Loading, Notice, Screen, Section, Text, useColors, type IconName } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
-import { formatClock, formatDate, istNow } from '@/lib/attendance';
-import { openNotification, pushSupported } from '@/lib/push';
-import { supabase } from '@/lib/supabase';
-import type { AppNotification } from '@/lib/types';
-import { must, useLoad } from '@/lib/use-load';
+import { useUnread } from "@/components/alerts";
+import {
+  EmptyState,
+  ErrorBox,
+  IconTile,
+  List,
+  ListItem,
+  Loading,
+  Notice,
+  Screen,
+  Section,
+  Text,
+  useColors,
+  type IconName,
+} from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { formatClock, formatDate, istNow } from "@/lib/attendance";
+import { openNotification, pushSupported } from "@/lib/push";
+import { supabase } from "@/lib/supabase";
+import type { AppNotification } from "@/lib/types";
+import { must, useLoad } from "@/lib/use-load";
 
-const KIND: Record<string, { icon: IconName; tone: 'accent' | 'success' | 'warning' | 'danger' | 'info' }> = {
-  absent: { icon: 'close-circle', tone: 'danger' },
-  leave: { icon: 'pause-circle', tone: 'info' },
-  join_request: { icon: 'person-add', tone: 'accent' },
-  decision: { icon: 'checkmark-circle', tone: 'success' },
-  class: { icon: 'calendar', tone: 'warning' },
-  checkin: { icon: 'qr-code', tone: 'success' },
-  checkout: { icon: 'exit-outline', tone: 'info' },
-  fee: { icon: 'card', tone: 'warning' },
-  payment: { icon: 'receipt', tone: 'success' },
-  payment_check: { icon: 'phone-portrait-outline', tone: 'info' },
-  notice: { icon: 'megaphone', tone: 'accent' },
-  note: { icon: 'chatbox-ellipses', tone: 'accent' },
-  lead: { icon: 'sparkles', tone: 'accent' },
-  practice: { icon: 'musical-notes', tone: 'accent' },
+const KIND: Record<
+  string,
+  { icon: IconName; tone: "accent" | "success" | "warning" | "danger" | "info" }
+> = {
+  absent: { icon: "close-circle", tone: "danger" },
+  leave: { icon: "pause-circle", tone: "info" },
+  join_request: { icon: "person-add", tone: "accent" },
+  decision: { icon: "checkmark-circle", tone: "success" },
+  class: { icon: "calendar", tone: "warning" },
+  checkin: { icon: "qr-code", tone: "success" },
+  checkout: { icon: "exit-outline", tone: "info" },
+  fee: { icon: "card", tone: "warning" },
+  payment: { icon: "receipt", tone: "success" },
+  payment_check: { icon: "phone-portrait-outline", tone: "info" },
+  notice: { icon: "megaphone", tone: "accent" },
+  note: { icon: "chatbox-ellipses", tone: "accent" },
+  lead: { icon: "sparkles", tone: "accent" },
+  practice: { icon: "musical-notes", tone: "accent" },
 };
 
 function istDate(iso: string) {
-  return new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  return new Date(new Date(iso).getTime() + 330 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export default function Notifications() {
@@ -39,11 +57,20 @@ export default function Notifications() {
 
   const { data, loading, error, reload } = useLoad(async () => {
     const list = must(
-      await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100).returns<AppNotification[]>(),
+      await supabase
+        .from("notifications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100)
+        .returns<AppNotification[]>(),
     );
     // Opening the inbox marks everything as read
     if (list.some((n) => !n.read_at)) {
-      await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', uid).is('read_at', null);
+      await supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("user_id", uid)
+        .is("read_at", null);
       refreshUnread();
     }
     return list;
@@ -52,7 +79,16 @@ export default function Notifications() {
   useEffect(() => {
     const channel = supabase
       .channel(`inbox-${uid}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, () => reload())
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${uid}`,
+        },
+        () => reload(),
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -63,8 +99,14 @@ export default function Notifications() {
 
   const today = istNow().date;
   const groups = [
-    { title: 'Today', items: data?.filter((n) => istDate(n.created_at) === today) ?? [] },
-    { title: 'Earlier', items: data?.filter((n) => istDate(n.created_at) !== today) ?? [] },
+    {
+      title: "Today",
+      items: data?.filter((n) => istDate(n.created_at) === today) ?? [],
+    },
+    {
+      title: "Earlier",
+      items: data?.filter((n) => istDate(n.created_at) !== today) ?? [],
+    },
   ].filter((g) => g.items.length);
 
   return (
@@ -81,7 +123,10 @@ export default function Notifications() {
           <Section key={g.title} title={g.title}>
             <List>
               {g.items.map((n) => {
-                const kind = KIND[n.data?.type ?? ''] ?? { icon: 'notifications' as IconName, tone: 'accent' as const };
+                const kind = KIND[n.data?.type ?? ""] ?? {
+                  icon: "notifications" as IconName,
+                  tone: "accent" as const,
+                };
                 return (
                   <ListItem
                     key={n.id}
@@ -93,11 +138,24 @@ export default function Notifications() {
                           {n.body}
                         </Text>
                         <Text variant="small" color={c.textFaint}>
-                          {g.title === 'Today' ? formatClock(n.created_at) : `${formatDate(istDate(n.created_at))}, ${formatClock(n.created_at)}`}
+                          {g.title === "Today"
+                            ? formatClock(n.created_at)
+                            : `${formatDate(istDate(n.created_at))}, ${formatClock(n.created_at)}`}
                         </Text>
                       </View>
                     }
-                    right={!n.read_at ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.accent }} /> : undefined}
+                    right={
+                      !n.read_at ? (
+                        <View
+                          style={{
+                            width: 9,
+                            height: 9,
+                            borderRadius: 5,
+                            backgroundColor: c.accent,
+                          }}
+                        />
+                      ) : undefined
+                    }
                     onPress={() => openNotification(n.data)}
                   />
                 );
@@ -108,7 +166,10 @@ export default function Notifications() {
       )}
       {!pushSupported && (
         <Notice icon="phone-portrait-outline">
-          <Text variant="small">Phone alerts (push) arrive once StudioPass is installed as an app. Until then, alerts show here.</Text>
+          <Text variant="small">
+            Phone alerts (push) arrive once StudioPass is installed as an app.
+            Until then, alerts show here.
+          </Text>
         </Notice>
       )}
     </Screen>

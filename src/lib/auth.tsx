@@ -1,8 +1,15 @@
-import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+import type { Session } from "@supabase/supabase-js";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+} from "react";
 
-import { isConfigured, supabase } from './supabase';
-import type { Profile } from './types';
+import { isConfigured, supabase } from "./supabase";
+import type { Profile } from "./types";
 
 type AuthState = {
   loading: boolean;
@@ -25,13 +32,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return;
     }
     const { data } = await supabase
-      .from('profiles')
-      .select('id, full_name, phone, primary_role, language, notify_fees, notify_class')
-      .eq('id', userId)
+      .from("profiles")
+      .select(
+        "id, full_name, phone, primary_role, language, notify_fees, notify_class",
+      )
+      .eq("id", userId)
       .maybeSingle();
     setProfile(data ?? null);
     // Link any parent invites that were sent to this phone number
-    if (data) await supabase.rpc('link_guardian_invites');
+    if (data) await supabase.rpc("link_guardian_invites");
   }, []);
 
   useEffect(() => {
@@ -41,16 +50,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await loadProfile(data.session?.user.id);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession);
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-        // Supabase advises not to await inside this callback
-        setTimeout(() => {
-          setLoading(true);
-          loadProfile(newSession?.user.id).finally(() => setLoading(false));
-        }, 0);
-      }
-    });
+    const { data: sub } = supabase.auth.onAuthStateChange(
+      (event, newSession) => {
+        setSession(newSession);
+        if (
+          event === "SIGNED_IN" ||
+          event === "SIGNED_OUT" ||
+          event === "USER_UPDATED"
+        ) {
+          // Supabase advises not to await inside this callback
+          setTimeout(() => {
+            setLoading(true);
+            loadProfile(newSession?.user.id).finally(() => setLoading(false));
+          }, 0);
+        }
+      },
+    );
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
@@ -61,7 +76,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     refreshProfile: () => loadProfile(session?.user.id),
     signOut: async () => {
       // Stop push alerts to this phone; ignore failures so sign-out always works
-      await import('./push').then((p) => p.unregisterPush()).catch(() => {});
+      await import("./push").then((p) => p.unregisterPush()).catch(() => {});
       await supabase.auth.signOut();
       setProfile(null);
     },
@@ -72,6 +87,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }

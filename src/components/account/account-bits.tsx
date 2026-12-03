@@ -1,16 +1,25 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router } from "expo-router";
+import { useState } from "react";
 
-import { CardList, IconTile, ListItem, OptionRow, Section, Segmented, Text, useColors } from '@/components/ui';
-import { MODE_LABEL, useApp, type Mode } from '@/lib/app-state';
-import { useAuth } from '@/lib/auth';
-import { LANGS, setLang, useLang, type Lang } from '@/lib/i18n';
-import { supabase } from '@/lib/supabase';
+import {
+  CardList,
+  IconTile,
+  ListItem,
+  OptionRow,
+  Section,
+  Segmented,
+  Text,
+  useColors,
+} from "@/components/ui";
+import { MODE_LABEL, useApp, type Mode } from "@/lib/app-state";
+import { useAuth } from "@/lib/auth";
+import { LANGS, setLang, useLang, type Lang } from "@/lib/i18n";
+import { supabase } from "@/lib/supabase";
 
 const MODE_TEXT: Record<Mode, string> = {
-  owner: 'Fees, attendance and students of your academy',
-  student: 'Your classes, fees and practice',
-  parent: 'Your children’s classes and fees',
+  owner: "Fees, attendance and students of your academy",
+  student: "Your classes, fees and practice",
+  parent: "Your children’s classes and fees",
 };
 
 /** Switch between owner, student and parent views (when you have more than one) */
@@ -22,13 +31,19 @@ export function SwitchView() {
       {modes.map((m) => (
         <OptionRow
           key={m}
-          icon={m === 'owner' ? 'business-outline' : m === 'parent' ? 'people-outline' : 'person-outline'}
-          title={m === 'owner' ? 'Academy (owner)' : MODE_LABEL[m]}
+          icon={
+            m === "owner"
+              ? "business-outline"
+              : m === "parent"
+                ? "people-outline"
+                : "person-outline"
+          }
+          title={m === "owner" ? "Academy (owner)" : MODE_LABEL[m]}
           description={MODE_TEXT[m]}
           selected={m === mode}
           onPress={() => {
             setMode(m);
-            router.replace('/');
+            router.replace("/");
           }}
         />
       ))}
@@ -47,7 +62,12 @@ export function LanguagePicker() {
         value={lang}
         onChange={(l: Lang) => {
           setLang(l);
-          if (session) supabase.from('profiles').update({ language: l }).eq('id', session.user.id).then(() => {});
+          if (session)
+            supabase
+              .from("profiles")
+              .update({ language: l })
+              .eq("id", session.user.id)
+              .then(() => {});
         }}
       />
       <Text variant="small" muted>
@@ -65,7 +85,7 @@ export function SignOutRow() {
     <CardList>
       <ListItem
         left={<IconTile name="log-out-outline" tone="danger" size={32} />}
-        title={busy ? 'Signing out…' : 'Sign out'}
+        title={busy ? "Signing out…" : "Sign out"}
         titleColor={c.danger}
         onPress={async () => {
           setBusy(true);

@@ -1,7 +1,7 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { errorMessage } from './supabase';
+import { errorMessage } from "./supabase";
 
 /** Runs `load` every time the screen comes into view; returns data, loading, error and reload. */
 export function useLoad<T>(load: () => Promise<T>) {

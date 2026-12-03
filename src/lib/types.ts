@@ -1,17 +1,25 @@
-export type AppRole = 'owner' | 'student' | 'parent';
-export type JoinStatus = 'pending' | 'approved' | 'rejected';
+export type AppRole = "owner" | "student" | "parent";
+export type JoinStatus = "pending" | "approved" | "rejected";
 
 export type Profile = {
   id: string;
   full_name: string;
   phone: string | null;
   primary_role: AppRole;
-  language: 'en' | 'te' | 'hi';
+  language: "en" | "te" | "hi";
   notify_fees: boolean;
   notify_class: boolean;
 };
 
-export type AcademyKind = 'dance' | 'fitness' | 'yoga' | 'martial_arts' | 'swimming' | 'tuition' | 'music' | 'other';
+export type AcademyKind =
+  | "dance"
+  | "fitness"
+  | "yoga"
+  | "martial_arts"
+  | "swimming"
+  | "tuition"
+  | "music"
+  | "other";
 
 export type Academy = {
   id: string;
@@ -39,7 +47,12 @@ export type Academy = {
   remind_after: boolean;
   remind_weekly: boolean;
   remind_parents: boolean;
-  gateway_status: 'not_started' | 'account_created' | 'kyc_submitted' | 'under_review' | 'live';
+  gateway_status:
+    | "not_started"
+    | "account_created"
+    | "kyc_submitted"
+    | "under_review"
+    | "live";
 };
 
 export type Batch = {
@@ -79,7 +92,7 @@ export type Student = {
   fee_plan_id: string | null;
 };
 
-export type AttendanceStatus = 'present' | 'late' | 'absent' | 'leave';
+export type AttendanceStatus = "present" | "late" | "absent" | "leave";
 
 export type Attendance = {
   id: string;
@@ -89,7 +102,7 @@ export type Attendance = {
   status: AttendanceStatus;
   checked_in_at: string | null;
   checked_out_at: string | null;
-  source: 'app' | 'owner' | 'auto' | 'qr' | 'staff';
+  source: "app" | "owner" | "auto" | "qr" | "staff";
 };
 
 export type Leave = {
@@ -111,12 +124,21 @@ export type AppNotification = {
   id: string;
   title: string;
   body: string;
-  data: { type?: string; student_id?: string; academy_id?: string; batch_id?: string; date?: string; payment_id?: string; due_id?: string; bit_id?: string };
+  data: {
+    type?: string;
+    student_id?: string;
+    academy_id?: string;
+    batch_id?: string;
+    date?: string;
+    payment_id?: string;
+    due_id?: string;
+    bit_id?: string;
+  };
   read_at: string | null;
   created_at: string;
 };
 
-export type FeePlanKind = 'monthly' | 'quarterly' | 'class_pack' | 'one_time';
+export type FeePlanKind = "monthly" | "quarterly" | "class_pack" | "one_time";
 
 export type FeePlan = {
   id: string;
@@ -147,7 +169,7 @@ export type Due = {
   waived: boolean;
 };
 
-export type PaymentMethod = 'cash' | 'upi' | 'card' | 'online' | 'other';
+export type PaymentMethod = "cash" | "upi" | "card" | "online" | "other";
 
 export type Payment = {
   id: string;
@@ -159,30 +181,56 @@ export type Payment = {
   paid_on: string;
   note: string | null;
   ref: string | null;
-  status: 'confirmed' | 'pending' | 'rejected';
+  status: "confirmed" | "pending" | "rejected";
   receipt_no: string | null;
   created_at: string;
 };
 
-export type Staff = { id: string; academy_id: string; user_id: string | null; full_name: string; phone: string };
+export type Staff = {
+  id: string;
+  academy_id: string;
+  user_id: string | null;
+  full_name: string;
+  phone: string;
+};
 
 export type Lead = {
   id: string;
   academy_id: string;
   name: string;
   phone: string | null;
-  source: 'link' | 'instagram' | 'walk_in' | 'referral' | 'other';
+  source: "link" | "instagram" | "walk_in" | "referral" | "other";
   note: string | null;
   preferred: string | null;
-  status: 'new' | 'call_back' | 'trial_booked' | 'joined' | 'lost';
+  status: "new" | "call_back" | "trial_booked" | "joined" | "lost";
   created_at: string;
 };
 
-export type Announcement = { id: string; academy_id: string; batch_id: string | null; title: string; body: string; created_at: string };
+export type Announcement = {
+  id: string;
+  academy_id: string;
+  batch_id: string | null;
+  title: string;
+  body: string;
+  created_at: string;
+};
 
-export type StudentNote = { id: string; student_id: string; body: string; author_name: string | null; created_at: string };
+export type StudentNote = {
+  id: string;
+  student_id: string;
+  body: string;
+  author_name: string | null;
+  created_at: string;
+};
 
-export type Song = { id: string; academy_id: string; title: string; file_path: string; duration_s: number | null; bpm: number };
+export type Song = {
+  id: string;
+  academy_id: string;
+  title: string;
+  file_path: string;
+  duration_s: number | null;
+  bpm: number;
+};
 
 export type PracticeBit = {
   id: string;

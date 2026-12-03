@@ -5,20 +5,20 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
   useFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+} from "@expo-google-fonts/plus-jakarta-sans";
+import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 
-import { AlertsButton, UnreadProvider } from '@/components/alerts';
-import { EmptyState, Loading, Screen } from '@/components/ui';
-import { Colors, font } from '@/constants/theme';
-import { AppStateProvider, useApp } from '@/lib/app-state';
-import { AuthProvider, useAuth } from '@/lib/auth';
-import { setBrand, useColors } from '@/lib/brand';
-import { listenForPushTaps, registerForPush } from '@/lib/push';
-import { isConfigured } from '@/lib/supabase';
+import { AlertsButton, UnreadProvider } from "@/components/alerts";
+import { EmptyState, Loading, Screen } from "@/components/ui";
+import { Colors, font } from "@/constants/theme";
+import { AppStateProvider, useApp } from "@/lib/app-state";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { setBrand, useColors } from "@/lib/brand";
+import { listenForPushTaps, registerForPush } from "@/lib/push";
+import { isConfigured } from "@/lib/supabase";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -33,7 +33,14 @@ export default function RootLayout() {
   const c = useColors();
   const theme = {
     ...DefaultTheme,
-    colors: { ...DefaultTheme.colors, primary: c.accent, background: c.background, card: c.background, text: c.text, border: c.border },
+    colors: {
+      ...DefaultTheme.colors,
+      primary: c.accent,
+      background: c.background,
+      card: c.background,
+      text: c.text,
+      border: c.border,
+    },
   };
   if (!fontsLoaded && !fontError) return null;
   return (
@@ -87,47 +94,109 @@ function AppStack() {
       screenOptions={{
         headerStyle: { backgroundColor: Colors.background },
         headerTintColor: c.accent,
-        headerTitleStyle: { ...font('700'), color: Colors.text, fontSize: 16.5 },
+        headerTitleStyle: {
+          ...font("700"),
+          color: Colors.text,
+          fontSize: 16.5,
+        },
         headerShadowVisible: true,
         contentStyle: { backgroundColor: Colors.background },
-        headerBackButtonDisplayMode: 'minimal',
-      }}>
+        headerBackButtonDisplayMode: "minimal",
+      }}
+    >
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ title: 'Log in' }} />
+        <Stack.Screen name="sign-in" options={{ title: "Log in" }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !profile}>
-        <Stack.Screen name="onboarding" options={{ title: 'Welcome', headerBackVisible: false }} />
+        <Stack.Screen
+          name="onboarding"
+          options={{ title: "Welcome", headerBackVisible: false }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="academy/new" options={{ title: 'Set up your academy', ...plain }} />
-        <Stack.Screen name="academy/[id]/setup" options={{ title: 'Get started' }} />
-        <Stack.Screen name="academy/[id]/batch-new" options={{ title: 'New batch' }} />
-        <Stack.Screen name="academy/[id]/branding" options={{ title: 'Logo and colour' }} />
-        <Stack.Screen name="academy/[id]/profile" options={{ title: 'Academy profile' }} />
-        <Stack.Screen name="academy/[id]/invite" options={{ title: 'Invite students' }} />
-        <Stack.Screen name="academy/[id]/fee-plans" options={{ title: 'Fee plans' }} />
-        <Stack.Screen name="academy/[id]/qr" options={{ title: 'Check-in QR' }} />
-        <Stack.Screen name="academy/[id]/reminders" options={{ title: 'Reminders' }} />
-        <Stack.Screen name="academy/[id]/reports" options={{ title: 'Reports' }} />
-        <Stack.Screen name="academy/[id]/leads" options={{ title: 'Trial leads' }} />
-        <Stack.Screen name="academy/[id]/practice" options={{ title: 'Practice bits' }} />
-        <Stack.Screen name="academy/[id]/staff" options={{ title: 'Staff & trainers' }} />
-        <Stack.Screen name="academy/[id]/payments-setup" options={{ title: 'Payments setup' }} />
-        <Stack.Screen name="academy/[id]/notices" options={{ title: 'Notices' }} />
-        <Stack.Screen name="batch/[id]" options={{ title: '' }} />
-        <Stack.Screen name="student/[id]" options={{ title: 'Student', headerRight: () => <AlertsButton /> }} />
-        <Stack.Screen name="record-payment" options={{ title: 'Record payment' }} />
-        <Stack.Screen name="receipt/[id]" options={{ title: 'Receipt' }} />
-        <Stack.Screen name="checkin" options={{ title: 'Check in' }} />
-        <Stack.Screen name="join" options={{ title: 'Join your academy' }} />
-        <Stack.Screen name="subscription" options={{ title: 'Your plan' }} />
-        <Stack.Screen name="invite/[id]" options={{ title: 'Welcome' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Alerts' }} />
+        <Stack.Screen
+          name="academy/new"
+          options={{ title: "Set up your academy", ...plain }}
+        />
+        <Stack.Screen
+          name="academy/[id]/setup"
+          options={{ title: "Get started" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/batch-new"
+          options={{ title: "New batch" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/branding"
+          options={{ title: "Logo and colour" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/profile"
+          options={{ title: "Academy profile" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/invite"
+          options={{ title: "Invite students" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/fee-plans"
+          options={{ title: "Fee plans" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/qr"
+          options={{ title: "Check-in QR" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/reminders"
+          options={{ title: "Reminders" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/reports"
+          options={{ title: "Reports" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/leads"
+          options={{ title: "Trial leads" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/practice"
+          options={{ title: "Practice bits" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/staff"
+          options={{ title: "Staff & trainers" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/payments-setup"
+          options={{ title: "Payments setup" }}
+        />
+        <Stack.Screen
+          name="academy/[id]/notices"
+          options={{ title: "Notices" }}
+        />
+        <Stack.Screen name="batch/[id]" options={{ title: "" }} />
+        <Stack.Screen
+          name="student/[id]"
+          options={{ title: "Student", headerRight: () => <AlertsButton /> }}
+        />
+        <Stack.Screen
+          name="record-payment"
+          options={{ title: "Record payment" }}
+        />
+        <Stack.Screen name="receipt/[id]" options={{ title: "Receipt" }} />
+        <Stack.Screen name="checkin" options={{ title: "Check in" }} />
+        <Stack.Screen name="join" options={{ title: "Join your academy" }} />
+        <Stack.Screen name="subscription" options={{ title: "Your plan" }} />
+        <Stack.Screen name="invite/[id]" options={{ title: "Welcome" }} />
+        <Stack.Screen name="notifications" options={{ title: "Alerts" }} />
       </Stack.Protected>
       {/* Public trial-booking page: works without signing in */}
-      <Stack.Screen name="book/[code]" options={{ title: 'Book a free trial' }} />
+      <Stack.Screen
+        name="book/[code]"
+        options={{ title: "Book a free trial" }}
+      />
     </Stack>
   );
 }

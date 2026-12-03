@@ -1,29 +1,46 @@
-import { DAY_NAMES, formatTime } from './format';
-import type { Academy, AttendanceStatus, Batch } from './types';
+import { DAY_NAMES, formatTime } from "./format";
+import type { Academy, AttendanceStatus, Batch } from "./types";
 
 // Class times are India time, whatever time zone the phone is set to.
 const IST_OFFSET_MS = 330 * 60 * 1000;
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** Today's date ("2026-12-03"), weekday (0 = Sunday) and minutes since midnight, in India time */
 export function istNow() {
   const x = new Date(Date.now() + IST_OFFSET_MS);
-  return { date: x.toISOString().slice(0, 10), dow: x.getUTCDay(), minutes: x.getUTCHours() * 60 + x.getUTCMinutes() };
+  return {
+    date: x.toISOString().slice(0, 10),
+    dow: x.getUTCDay(),
+    minutes: x.getUTCHours() * 60 + x.getUTCMinutes(),
+  };
 }
 
 export function addDays(date: string, n: number): string {
-  const d = new Date(date + 'T00:00:00Z');
+  const d = new Date(date + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
 
 export function dayOfWeek(date: string): number {
-  return new Date(date + 'T00:00:00Z').getUTCDay();
+  return new Date(date + "T00:00:00Z").getUTCDay();
 }
 
 /** "2026-12-07" -> "Mon 7 Dec" */
 export function formatDate(date: string): string {
-  const d = new Date(date + 'T00:00:00Z');
+  const d = new Date(date + "T00:00:00Z");
   return `${DAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
@@ -34,7 +51,7 @@ export function formatClock(iso: string): string {
 }
 
 export function timeToMinutes(t: string): number {
-  const [h, m] = t.split(':').map(Number);
+  const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 }
 
@@ -43,10 +60,16 @@ export function minutesToLabel(min: number): string {
   return formatTime(`${Math.floor(m / 60)}:${m % 60}`);
 }
 
-type WindowSettings = Pick<Academy, 'checkin_open_before_min' | 'late_after_min' | 'checkin_close_after_min'>;
+type WindowSettings = Pick<
+  Academy,
+  "checkin_open_before_min" | "late_after_min" | "checkin_close_after_min"
+>;
 
 /** Minutes since midnight when check-in opens, becomes late, and closes */
-export function checkinWindow(batch: Pick<Batch, 'start_time'>, a: WindowSettings) {
+export function checkinWindow(
+  batch: Pick<Batch, "start_time">,
+  a: WindowSettings,
+) {
   const start = timeToMinutes(batch.start_time);
   return {
     opens: start - a.checkin_open_before_min,
@@ -57,7 +80,11 @@ export function checkinWindow(batch: Pick<Batch, 'start_time'>, a: WindowSetting
 }
 
 /** The next `count` class dates from `from` (inclusive) */
-export function upcomingClassDates(days: number[], from: string, count: number): string[] {
+export function upcomingClassDates(
+  days: number[],
+  from: string,
+  count: number,
+): string[] {
   const out: string[] = [];
   for (let i = 0; out.length < count && i < 60; i++) {
     const d = addDays(from, i);
@@ -67,22 +94,24 @@ export function upcomingClassDates(days: number[], from: string, count: number):
 }
 
 export const STATUS_LABEL: Record<AttendanceStatus, string> = {
-  present: 'Present',
-  late: 'Late',
-  absent: 'Absent',
-  leave: 'On leave',
+  present: "Present",
+  late: "Late",
+  absent: "Absent",
+  leave: "On leave",
 };
 
 export const STATUS_TONE = {
-  present: 'success',
-  late: 'warning',
-  absent: 'danger',
-  leave: 'info',
+  present: "success",
+  late: "warning",
+  absent: "danger",
+  leave: "info",
 } as const;
 
 /** Present or late out of all classes that counted (leave doesn't count against the student) */
 export function attendancePercent(statuses: AttendanceStatus[]): number | null {
-  const counted = statuses.filter((s) => s !== 'leave');
+  const counted = statuses.filter((s) => s !== "leave");
   if (!counted.length) return null;
-  return Math.round((counted.filter((s) => s !== 'absent').length / counted.length) * 100);
+  return Math.round(
+    (counted.filter((s) => s !== "absent").length / counted.length) * 100,
+  );
 }

@@ -1,20 +1,28 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useSyncExternalStore } from 'react';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useSyncExternalStore } from "react";
 
-import { brandPalette, type Palette } from '@/constants/theme';
-import { supabase } from '@/lib/supabase';
+import { brandPalette, type Palette } from "@/constants/theme";
+import { supabase } from "@/lib/supabase";
 
 /**
  * Academy branding. After sign-in the app takes the colour and logo of the academy the user is
  * looking at. Before sign-in (and with no academy) it uses the StudioPass blue.
  */
-export type Brand = { name: string; color: string | null; logoUrl: string | null };
+export type Brand = {
+  name: string;
+  color: string | null;
+  logoUrl: string | null;
+};
 
 /** The academy fields a screen needs to apply its brand */
-export type BrandSource = { name: string; brand_color: string | null; logo_path: string | null };
+export type BrandSource = {
+  name: string;
+  brand_color: string | null;
+  logo_path: string | null;
+};
 
-const KEY = 'studiopass.brand';
+const KEY = "studiopass.brand";
 let current: Brand | null = null;
 let changes = 0;
 const listeners = new Set<() => void>();
@@ -27,11 +35,15 @@ function subscribe(listener: () => void) {
 const getBrand = () => current;
 
 export function logoUrl(path: string | null | undefined): string | null {
-  return path ? supabase.storage.from('academy-logos').getPublicUrl(path).data.publicUrl : null;
+  return path
+    ? supabase.storage.from("academy-logos").getPublicUrl(path).data.publicUrl
+    : null;
 }
 
 export function toBrand(a: BrandSource | null): Brand | null {
-  return a ? { name: a.name, color: a.brand_color, logoUrl: logoUrl(a.logo_path) } : null;
+  return a
+    ? { name: a.name, color: a.brand_color, logoUrl: logoUrl(a.logo_path) }
+    : null;
 }
 
 export function setBrand(brand: Brand | null) {
@@ -40,7 +52,10 @@ export function setBrand(brand: Brand | null) {
   current = brand;
   listeners.forEach((l) => l());
   // Remembered so the app opens in the right colours next time
-  (brand ? AsyncStorage.setItem(KEY, JSON.stringify(brand)) : AsyncStorage.removeItem(KEY)).catch(() => {});
+  (brand
+    ? AsyncStorage.setItem(KEY, JSON.stringify(brand))
+    : AsyncStorage.removeItem(KEY)
+  ).catch(() => {});
 }
 
 /** Put back the brand from the last time the app was open (signed-in users only) */
@@ -70,7 +85,8 @@ export function useColors(): Palette {
  * `undefined` = still loading (keep the current brand), `null` = StudioPass default.
  */
 export function useApplyBrand(source: BrandSource | null | undefined) {
-  const key = source === undefined ? undefined : JSON.stringify(toBrand(source));
+  const key =
+    source === undefined ? undefined : JSON.stringify(toBrand(source));
   useFocusEffect(
     useCallback(() => {
       if (key !== undefined) setBrand(JSON.parse(key) as Brand | null);
