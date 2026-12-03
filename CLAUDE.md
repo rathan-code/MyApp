@@ -23,6 +23,8 @@ Android app (also runs on iPhone and web) built with Expo / React Native.
 ## Working across laptops
 Code lives on GitHub. On a new laptop: install Git, Node.js and Claude Code, clone the repo, run `npm install`.
 Keep the "Progress" section below up to date so any new Claude session can continue.
+**Always push every update:** after each change (code, migrations, docs), update the Progress section, commit, and push to `main` on GitHub straight away, so the other laptop can `git pull` and continue. Never leave work only on one machine or in a cloud session.
+On the other laptop, run `git pull` before starting work.
 
 ## App idea
 Fee collection + attendance app for dance studios first (later gyms, tuition, training centres). India, prices in INR.
