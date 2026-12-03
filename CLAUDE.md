@@ -11,7 +11,7 @@ Android app (also runs on iPhone and web) built with Expo / React Native.
 - `src/app/` - screens (Expo Router: each file is a screen/route). Route guards in `src/app/_layout.tsx` (Stack.Protected: sign-in -> onboarding -> app)
 - `src/lib/` - Supabase client (`supabase.ts`), auth context (`auth.tsx`), `useLoad` data hook, formatting helpers, types
 - `src/components/ui.tsx` - shared UI kit (Screen, Text, Button, Field, Card, Badge, Chip...). Colors in `src/constants/theme.ts`
-- `supabase/migrations/` - database schema, RLS policies and RPC functions. Academies/students are created only via RPCs (create_academy, request_join, decide_student, invite_guardian, link_guardian_invites, find_academy)
+- `supabase/migrations/` - database schema, RLS policies and RPC functions. Academies/students are created only via RPCs (create_academy, request_join, decide_student, invite_guardian, link_guardian_invites, find_academy). Attendance is written only via RPCs too (set_academy_location, check_in, mark_attendance, request_leave, cancel_leave, set_class_cancelled, register_push_token). Internal helpers live in the `private` schema (not exposed to the API).
 - `assets/` - images, icons, fonts
 
 ## Backend setup (Supabase)
@@ -59,4 +59,12 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
 - 2026-12-03: Phase 1 code written (sign-in, profile/role, create academy + code, batches, join by code, owner approve/reject with live updates, parent invite by phone, add child). Type-check and lint clean.
 - 2026-12-03: Supabase project `studiopass` created (ref mdqyopwdrvysiuxaiztg, ap-south-1, free, org "Rathan App"). Both migrations applied via the Supabase connector. Phone provider on with placeholder Twilio values + test numbers 919000000001/2/3 = OTP 123456 (valid until 2027-02-28). Full Phase 1 flow tested in web preview: owner creates academy + batch, student joins by code with parent number, owner approves, parent signs in and sees child as Active. Test academy "Test Dance Studio" code 9FS4N9.
 - 2026-12-03: Confirmed working on the user's Android phone in Expo Go (`npx expo start --port 8083`, same Wi-Fi, no errors in Metro log).
-- Next: Phase 2 (attendance: studio pin, location check-in, absent alerts, push via development build).
+- 2026-12-03: Phase 2 (attendance) built and applied (migrations `..._phase2_attendance.sql`, `..._pg_net_schema.sql`):
+  - Owner: studio location screen (`academy/[id]/location`: current GPS or pasted Google Maps coordinates, radius 50-300 m); "Today" panel on the dashboard (`components/today-classes.tsx`) with live check-ins, manual Present/Late/Absent, cancel/restore today's class.
+  - Student/parent: `components/student-attendance.tsx` on the student page: Check in (expo-location, mock GPS rejected), upcoming classes with "Not coming" leave + undo, attendance history with %.
+  - Rules (per academy, India time): check-in opens 15 min before start, late after 10 min, closes 30 min after start; distance <= radius + GPS accuracy (max 50 m extra). All checked in the `check_in` RPC.
+  - pg_cron job `studiopass-process-absences` (every 5 min) marks absent / leave after the window closes and alerts student + parents.
+  - Alerts: `notifications` table + inbox screen (`/notifications`), "Alerts (n)" on home. Each insert also sends an Expo push via pg_net to tokens in `push_tokens`. Push registration (`lib/push.ts`) is skipped in Expo Go / web and until an EAS projectId exists.
+  - Tested: all RPCs via SQL (location, window, distance, mock, late, absent job, leave, cancel, RLS), and the full flow in the web preview (GPS faked there, since the preview pane has no location).
+  - Test data cleaned up; studio location left unset so it can be set on the phone.
+- Next: test check-in on the phone with real GPS (temporarily move the test batch to the current time), then create an Expo account + EAS development build to get real push. Then Phase 3 (fees).

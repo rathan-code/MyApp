@@ -60,6 +60,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     profile,
     refreshProfile: () => loadProfile(session?.user.id),
     signOut: async () => {
+      // Stop push alerts to this phone; ignore failures so sign-out always works
+      await import('./push').then((p) => p.unregisterPush()).catch(() => {});
       await supabase.auth.signOut();
       setProfile(null);
     },

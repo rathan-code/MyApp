@@ -1,8 +1,10 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 
+import { TodayClasses } from '@/components/today-classes';
 import { Badge, Button, Card, ErrorBox, Loading, Notice, Row, Screen, Section, Text, useColors } from '@/components/ui';
+import { mapsLink } from '@/lib/attendance';
 import { formatDays, formatPhone, formatRupees, formatTime } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
 import type { Academy, Batch, Guardian, Student } from '@/lib/types';
@@ -78,6 +80,8 @@ export default function AcademyDashboard() {
       <Stack.Screen options={{ title: academy.name }} />
       <Screen>
         <ErrorBox message={error ?? actionError} />
+
+        <TodayClasses academy={academy} batches={batches} students={active} />
 
         <Card style={{ alignItems: 'center', gap: 4 }}>
           <Text muted variant="small">ACADEMY CODE</Text>
@@ -165,6 +169,34 @@ export default function AcademyDashboard() {
                 </Card>
               );
             })
+          )}
+        </Section>
+
+        <Section
+          title="Studio location"
+          action={
+            <Button
+              title={academy.latitude == null ? 'Set' : 'Change'}
+              small
+              kind="secondary"
+              onPress={() => router.push(`/academy/${academy.id}/location`)}
+            />
+          }>
+          {academy.latitude == null || academy.longitude == null ? (
+            <Text muted>Not set yet. Students can check in only near this spot.</Text>
+          ) : (
+            <Card onPress={() => Linking.openURL(mapsLink(academy.latitude!, academy.longitude!))}>
+              <Text variant="label">
+                {academy.latitude.toFixed(5)}, {academy.longitude.toFixed(5)}
+              </Text>
+              <Text muted variant="small">
+                Check-in within {academy.checkin_radius_m} m · opens {academy.checkin_open_before_min} min before class ·
+                late after {academy.late_after_min} min · closes {academy.checkin_close_after_min} min after start
+              </Text>
+              <Text variant="small" color={c.accent}>
+                Open in Google Maps
+              </Text>
+            </Card>
           )}
         </Section>
 

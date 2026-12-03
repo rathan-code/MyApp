@@ -3,15 +3,19 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { StatusBadge } from '@/components/status-badge';
+import { StudentAttendance } from '@/components/student-attendance';
 import { Badge, Button, Card, ErrorBox, Field, Loading, Notice, Row, Screen, Section, Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatDays, formatPhone, formatRupees, formatTime, normalizeIndianPhone } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
-import type { Batch, Guardian, Student } from '@/lib/types';
+import type { Academy, Batch, Guardian, Student } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 type Detail = Student & {
-  academy: { name: string; address: string | null; owner_id: string } | null;
+  academy: Pick<
+    Academy,
+    'name' | 'address' | 'owner_id' | 'latitude' | 'checkin_open_before_min' | 'late_after_min' | 'checkin_close_after_min'
+  > | null;
   batch: Batch | null;
   guardians: Guardian[];
 };
@@ -32,7 +36,9 @@ export default function StudentPage() {
       must(
         await supabase
           .from('students')
-          .select('*, academy:academies(name, address, owner_id), batch:batches(*), guardians(id, full_name, phone, user_id)')
+          .select(
+            '*, academy:academies(name, address, owner_id, latitude, checkin_open_before_min, late_after_min, checkin_close_after_min), batch:batches(*), guardians(id, full_name, phone, user_id)',
+          )
           .eq('id', id)
           .single<Detail>(),
       ),
@@ -57,6 +63,7 @@ export default function StudentPage() {
 
   const isOwner = s.academy?.owner_id === uid;
   const isSelf = s.user_id === uid;
+  const isParent = s.guardians.some((g) => g.user_id === uid);
   const canAddParent = isOwner || isSelf || s.requested_by === uid;
 
   return (
@@ -139,9 +146,15 @@ export default function StudentPage() {
           )}
         </Section>
 
-        <Section title="Coming next">
-          <Text muted>Check-in, attendance history, fees and announcements arrive in the next phases.</Text>
-        </Section>
+        {s.status === 'approved' && s.batch && s.academy && (
+          <StudentAttendance
+            studentId={s.id}
+            academy={s.academy}
+            batch={s.batch}
+            canCheckIn={isSelf || isParent}
+            canRequestLeave={isSelf || isParent || s.requested_by === uid}
+          />
+        )}
         {loadError ? <ErrorBox message={loadError} /> : null}
       </Screen>
     </>
