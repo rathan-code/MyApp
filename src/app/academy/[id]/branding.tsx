@@ -7,11 +7,10 @@ import { Pressable, View } from 'react-native';
 import {
   AcademyLogo,
   Accordion,
-  Badge,
   Button,
   ErrorBox,
   Field,
-  Hero,
+  MoneyHero,
   Icon,
   IconTile,
   List,
@@ -120,16 +119,16 @@ export default function BrandingScreen() {
   return (
     <Screen
       hero={
-        <Hero
-          eyebrow="Preview"
-          title={academy.name}
-          subtitle="This is how students and parents see your academy."
-          left={<AcademyLogo url={logoUrl(academy.logo_path)} name={academy.name} size={64} />}>
-          <Row>
-            <Badge tone="accent" icon="location" label="Check in now" />
-            <Badge tone="success" icon="checkmark" label="Present" />
-          </Row>
-        </Hero>
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <MoneyHero label="Preview: collected this month" value="₹21,600" of="of ₹30,000" progress={0.72} left="18 paid" right="7 pending">
+            <Row style={{ alignItems: 'center', gap: 10, marginTop: 12 }}>
+              <AcademyLogo url={logoUrl(academy.logo_path)} name={academy.name} size={40} />
+              <Text variant="label" color="#fff">
+                {academy.name}
+              </Text>
+            </Row>
+          </MoneyHero>
+        </View>
       }>
       <ErrorBox message={error} />
 

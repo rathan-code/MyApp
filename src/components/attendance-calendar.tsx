@@ -163,7 +163,6 @@ export function AttendanceCalendar({ data }: { data: CalendarData }) {
         <IconButton icon="chevron-forward" label="Next" onPress={() => move(1)} size={18} />
         <View style={{ marginLeft: 6 }}>
           <Segmented
-            compact
             options={[
               { value: 'week', label: 'Week' },
               { value: 'month', label: 'Month' },

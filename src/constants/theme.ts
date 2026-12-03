@@ -1,36 +1,48 @@
 /**
- * StudioPass colours: a light theme in blue and white (the app always uses the light theme).
+ * StudioPass colours and type: a light theme drawn from an academy owner's fee ledger (khata).
+ * Ledger green for the app, coral for "pay / overdue", warm yellow for highlights and "due soon".
+ * The app always uses the light theme. Academies can swap the green for their own brand colour.
  */
 
 import '@/global.css';
 
 export const Colors = {
-  // Brand blues
-  accent: '#1F6FEB', // primary blue: buttons, links, selected things
-  accentDark: '#1554C0', // pressed / headings on blue
-  accentSoft: '#E7F0FE', // light blue fills: selected rows, secondary buttons
-  accentTint: '#F3F8FF', // page tint behind hero headers
+  // Brand (ledger green). Replaced by the academy's colour when it has one.
+  accent: '#0E7C66', // buttons, links, selected things
+  accentDark: '#095C4C', // pressed, text on soft green
+  accentSoft: '#E3F3EE', // soft green fills: selected rows, info pills
+  accentTint: '#F4F7F5', // page tint, soft cards and stat boxes
   onAccent: '#FFFFFF',
+
+  // Coral: paying and overdue
+  coral: '#E85A2C',
+  coralSoft: '#FDEBE4',
+  coralBorder: '#F8C9B6',
+
+  // Warm yellow: highlights, progress on green, "due soon"
+  yellow: '#FFC83D',
 
   // Surfaces and text
   background: '#FFFFFF',
-  backgroundElement: '#F6F9FD', // inputs, subtle fills
-  backgroundSelected: '#EAF1FB',
-  text: '#0E1A2B',
-  textSecondary: '#5B6B80',
-  textFaint: '#94A3B8',
-  border: '#E4EBF5',
-  divider: '#EEF2F8',
+  backgroundElement: '#F4F7F5', // soft surfaces, inputs
+  backgroundSelected: '#EAF0EC',
+  ink: '#16211E', // selected chips, dark player
+  text: '#16211E',
+  textSecondary: '#5F6E69',
+  textFaint: '#93A19C',
+  border: '#E4EAE7',
+  divider: '#E4EAE7',
 
   // Status
   success: '#15803D',
-  successSoft: '#E6F6EC',
-  warning: '#B45309',
-  warningSoft: '#FEF4E2',
-  danger: '#DC2626',
-  dangerSoft: '#FDECEC',
-  info: '#0E7490', // leave
-  infoSoft: '#E2F4F8',
+  successSoft: '#E2F5E8',
+  warning: '#9A6700', // "due" and late
+  warningSoft: '#FFF4D6',
+  danger: '#D93D42',
+  dangerSoft: '#FDE6E7',
+  info: '#1373B9', // leave
+  infoSoft: '#E3F0FA',
+  whatsapp: '#1FA855',
 } as const;
 
 export type ThemeColor = keyof typeof Colors;
@@ -45,14 +57,31 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const Radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+export const Radius = { sm: 9, md: 12, lg: 14, xl: 16, pill: 999 } as const;
 
-export const MaxContentWidth = 720;
+export const MaxContentWidth = 640;
+
+/** Plus Jakarta Sans, one file per weight (Android needs the family name per weight) */
+export const Fonts = {
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
+  extrabold: 'PlusJakartaSans_800ExtraBold',
+} as const;
+
+/** fontFamily for a weight, so custom-font text renders bold on every platform */
+export function font(weight: '400' | '500' | '600' | '700' | '800' = '400') {
+  return {
+    fontFamily: { '400': Fonts.regular, '500': Fonts.medium, '600': Fonts.semibold, '700': Fonts.bold, '800': Fonts.extrabold }[weight],
+  };
+}
 
 export type Palette = { [K in ThemeColor]: string };
 
 /** Colours an academy owner can pick for their academy (the first is the StudioPass default) */
 export const BRAND_COLORS = [
+  { name: 'Green', value: '#0E7C66' },
   { name: 'Blue', value: '#1F6FEB' },
   { name: 'Indigo', value: '#4F46E5' },
   { name: 'Purple', value: '#7C3AED' },
@@ -60,7 +89,6 @@ export const BRAND_COLORS = [
   { name: 'Red', value: '#DC2626' },
   { name: 'Orange', value: '#EA580C' },
   { name: 'Gold', value: '#B7791F' },
-  { name: 'Green', value: '#16A34A' },
   { name: 'Teal', value: '#0D9488' },
   { name: 'Charcoal', value: '#1F2937' },
 ] as const;
@@ -102,6 +130,18 @@ export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+/** A soft avatar colour from a name, so each person keeps the same colour */
+export function nameColor(name: string): string {
+  const hue = [...name].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0) % 360;
+  // hsl(h 45% 42%) -> hex
+  const s = 0.45;
+  const l = 0.42;
+  const k = (n: number) => (n + hue / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return toHex([f(0) * 255, f(8) * 255, f(4) * 255]);
+}
+
 const palettes = new Map<string, Palette>();
 
 /** The app palette with the accent colours taken from an academy's brand colour */
@@ -112,16 +152,14 @@ export function brandPalette(color: string | null | undefined): Palette {
   if (!p) {
     // Very light colours would be unreadable as text and buttons, so darken them
     let accent = key;
-    while (luminance(accent) > 0.36) accent = mix(accent, '#000000', 0.12);
+    while (luminance(accent) > 0.3) accent = mix(accent, '#000000', 0.12);
     p = {
       ...Colors,
       accent,
-      accentDark: mix(accent, '#000000', 0.22),
+      accentDark: mix(accent, '#000000', 0.25),
       accentSoft: mix(accent, '#FFFFFF', 0.88),
-      accentTint: mix(accent, '#FFFFFF', 0.95),
       onAccent: '#FFFFFF',
-      backgroundSelected: mix(accent, '#F1F5F9', 0.9),
-      backgroundElement: mix(accent, '#FFFFFF', 0.97),
+      backgroundSelected: mix(accent, '#F1F5F4', 0.9),
     };
     palettes.set(key, p);
   }

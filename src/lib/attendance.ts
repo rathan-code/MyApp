@@ -1,6 +1,3 @@
-import * as Location from 'expo-location';
-import { Platform } from 'react-native';
-
 import { DAY_NAMES, formatTime } from './format';
 import type { Academy, AttendanceStatus, Batch } from './types';
 
@@ -88,38 +85,4 @@ export function attendancePercent(statuses: AttendanceStatus[]): number | null {
   const counted = statuses.filter((s) => s !== 'leave');
   if (!counted.length) return null;
   return Math.round((counted.filter((s) => s !== 'absent').length / counted.length) * 100);
-}
-
-export type Position = { lat: number; lng: number; accuracy: number | null; mocked: boolean };
-
-/** Asks for permission and reads the phone's current GPS position */
-export async function getCurrentPosition(): Promise<Position> {
-  const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== 'granted') {
-    throw new Error('Allow location access so the app can confirm you are at the studio.');
-  }
-  if (Platform.OS !== 'web' && !(await Location.hasServicesEnabledAsync())) {
-    throw new Error('Turn on Location (GPS) on your phone and try again.');
-  }
-  const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-  return {
-    lat: loc.coords.latitude,
-    lng: loc.coords.longitude,
-    accuracy: loc.coords.accuracy ?? null,
-    mocked: !!loc.mocked,
-  };
-}
-
-/** "17.4400, 78.3489" or a Google Maps link -> coordinates, or null */
-export function parseCoordinates(input: string): { lat: number; lng: number } | null {
-  const m = input.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-  if (!m) return null;
-  const lat = Number(m[1]);
-  const lng = Number(m[2]);
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-  return { lat, lng };
-}
-
-export function mapsLink(lat: number, lng: number): string {
-  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }

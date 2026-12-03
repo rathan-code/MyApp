@@ -69,9 +69,15 @@ export async function listenForPushTaps(): Promise<() => void> {
 
 /** Go to the screen an alert is about */
 export function openNotification(data: AppNotification['data'] | null | undefined) {
-  if (!data) return router.push('/notifications');
-  if (data.type === 'join_request' && data.academy_id) return router.push(`/academy/${data.academy_id}`);
+  const t = data?.type;
+  if (!data || !t) return router.push('/notifications');
+  if (t === 'join_request' && data.academy_id) return router.push(`/academy/${data.academy_id}/invite`);
+  if (t === 'payment_check') return router.push('/fees');
+  if (t === 'lead' && data.academy_id) return router.push(`/academy/${data.academy_id}/leads`);
+  if (t === 'fee') return router.push('/pay');
+  if (t === 'payment' && data.payment_id) return router.push(`/receipt/${data.payment_id}`);
+  if (t === 'notice' || t === 'note') return router.push('/messages');
+  if (t === 'practice') return router.push('/practice');
   if (data.student_id) return router.push(`/student/${data.student_id}`);
-  if (data.academy_id) return router.push(`/academy/${data.academy_id}`);
   router.push('/notifications');
 }

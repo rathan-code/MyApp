@@ -12,18 +12,15 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E7F0FE",
+        "backgroundColor": "#E3F3EE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
-      ],
       "blockedPermissions": [
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -35,15 +32,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1F6FEB",
+          "backgroundColor": "#0E7C66",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "StudioPass uses your location only when you tap Check in, to confirm you are at the studio."
         }
       ],
       [
@@ -58,6 +49,21 @@
         "expo-notifications",
         {
           "defaultChannel": "default"
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "StudioPass uses the camera only to scan your academy's check-in QR code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],

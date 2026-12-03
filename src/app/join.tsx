@@ -1,147 +1,158 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Button, ErrorBox, Field, IconTile, ListItem, Notice, OptionRow, Screen, Text } from '@/components/ui';
+import { AcademyLogo, Button, Card, CardList, ErrorBox, Field, OptionRow, Row, Screen, Text, Toggle, useColors } from '@/components/ui';
+import { useApp } from '@/lib/app-state';
 import { useAuth } from '@/lib/auth';
 import { formatDays, formatRupees, formatTime, normalizeIndianPhone } from '@/lib/format';
 import { errorMessage, supabase } from '@/lib/supabase';
-import type { Batch, Student } from '@/lib/types';
+import type { Batch } from '@/lib/types';
 
 type FoundAcademy = { id: string; name: string; address: string | null; batches: Batch[] };
 
+/** Join an academy with its 6-letter code: for me, or for my child */
 export default function Join() {
-  const { mode } = useLocalSearchParams<{ mode?: 'self' | 'child' }>();
-  const forChild = mode === 'child';
+  const params = useLocalSearchParams<{ mode?: 'self' | 'child' }>();
   const { profile } = useAuth();
-
+  const { reload, setMode, setActiveStudentId } = useApp();
+  const c = useColors();
+  const [forChild, setForChild] = useState(params.mode === 'child' || profile?.primary_role === 'parent');
   const [code, setCode] = useState('');
   const [academy, setAcademy] = useState<FoundAcademy | null>(null);
+  const [looking, setLooking] = useState(false);
   const [batchId, setBatchId] = useState<string | null>(null);
-  const [name, setName] = useState(forChild ? '' : (profile?.full_name ?? ''));
+  const [name, setName] = useState('');
   const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function findAcademy() {
-    const clean = code.trim().toUpperCase();
-    if (clean.length !== 6) return setError('Academy codes have 6 letters and numbers.');
-    setBusy(true);
+  const latest = useRef('');
+
+  /** Looks the academy up as soon as 6 characters are typed */
+  async function lookUp(raw: string) {
+    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    setCode(clean);
+    latest.current = clean;
+    setAcademy(null);
     setError(null);
+    if (clean.length !== 6) return;
+    setLooking(true);
     const { data, error } = await supabase.rpc('find_academy', { p_code: clean });
-    setBusy(false);
+    if (latest.current !== clean) return;
+    setLooking(false);
     if (error) return setError(errorMessage(error));
     if (!data) return setError('No academy has that code. Check it with your academy.');
     const found = data as FoundAcademy;
     setAcademy(found);
-    if (found.batches.length === 1) setBatchId(found.batches[0].id);
+    setBatchId(found.batches.length === 1 ? found.batches[0]!.id : null);
   }
+
 
   async function submit() {
     if (!academy) return;
-    if (name.trim().length < 2) return setError(forChild ? "Enter your child's full name." : 'Enter your full name.');
-    if (academy.batches.length > 0 && !batchId) return setError('Choose your batch.');
+    const who = forChild ? name.trim() : name.trim() || profile?.full_name || '';
+    if (who.length < 2) return setError(forChild ? 'Enter your child’s full name.' : 'Enter your full name.');
+    if (academy.batches.length > 0 && !batchId) return setError('Choose the batch.');
     let phone: string | null = null;
     if (!forChild && parentPhone.trim()) {
       phone = normalizeIndianPhone(parentPhone);
-      if (!phone) return setError("Parent's number should be a 10-digit Indian mobile number.");
+      if (!phone) return setError('Parent’s number should be a 10-digit mobile number.');
     }
     setBusy(true);
     setError(null);
     const { data, error } = await supabase.rpc('request_join', {
-      p_code: code.trim().toUpperCase(),
+      p_code: code.trim(),
       p_batch_id: batchId,
-      p_student_name: name.trim(),
+      p_student_name: who,
       p_for_child: forChild,
       p_parent_name: forChild ? null : parentName.trim() || null,
       p_parent_phone: phone,
     });
-    const student = data as Student | null;
+    if (error || !data) {
+      setBusy(false);
+      return setError(errorMessage(error));
+    }
+    await reload();
+    setMode(forChild ? 'parent' : 'student');
+    setActiveStudentId((data as { id: string }).id);
     setBusy(false);
-    if (error || !student) return setError(errorMessage(error));
-    router.replace(`/student/${student.id}`);
+    router.dismissTo('/');
   }
 
   return (
-    <>
+    <Screen footer={academy ? <Button title={forChild ? 'Send request for my child' : 'Send join request'} icon="paper-plane-outline" onPress={submit} loading={busy} /> : undefined}>
       <Stack.Screen options={{ title: forChild ? 'Add my child' : 'Join an academy' }} />
-      {!academy ? (
-        <Screen footer={<Button title="Find academy" icon="search" onPress={findAcademy} loading={busy} />}>
-          <Text muted>
-            {forChild
-              ? "Enter the academy's 6-letter code. You'll add your child next, and the academy owner will approve."
-              : "Enter the 6-letter code your academy shared. The owner will approve your request."}
-          </Text>
-          <Field
-            label="Academy code"
-            placeholder="NRTY42"
-            value={code}
-            onChangeText={(t) => setCode(t.toUpperCase())}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={6}
-            onSubmitEditing={findAcademy}
-            icon="key-outline"
-            style={{ letterSpacing: 6, fontSize: 22, fontWeight: '800' }}
-          />
-          <ErrorBox message={error} />
-        </Screen>
-      ) : (
-        <Screen footer={<Button title="Send request" icon="paper-plane-outline" onPress={submit} loading={busy} />}>
-          <ListItem
-            left={<IconTile name="business" size={48} />}
-            title={academy.name}
-            subtitle={academy.address ?? 'Academy found'}
-            right={<Button title="Change" kind="ghost" small onPress={() => setAcademy(null)} />}
-          />
+      <Text muted>Enter the 6-letter code your academy shared. The academy approves, then you’re in.</Text>
+      <Field
+        label="Academy code"
+        placeholder="9FS4N9"
+        value={code}
+        onChangeText={lookUp}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={6}
+        icon="key-outline"
+        style={{ letterSpacing: 4, fontSize: 18 }}
+      />
+      {looking && <ActivityIndicator color={c.accent} />}
+      <ErrorBox message={error} />
 
-          <View style={{ gap: 8 }}>
-            <Text variant="label">Choose a batch</Text>
-            {academy.batches.length === 0 ? (
-              <Notice tone="warning" icon="information-circle-outline">
-                <Text>This academy hasn’t added batches yet. You can still ask to join; the owner will place you.</Text>
-              </Notice>
-            ) : (
-              academy.batches.map((b) => (
+      {academy && (
+        <>
+          <Card tone="accent">
+            <Row style={{ alignItems: 'center', gap: 12 }}>
+              <AcademyLogo name={academy.name} size={44} />
+              <View style={{ flex: 1 }}>
+                <Text variant="heading">{academy.name}</Text>
+                {academy.address ? (
+                  <Text variant="small" muted numberOfLines={2}>
+                    {academy.address}
+                  </Text>
+                ) : null}
+              </View>
+            </Row>
+          </Card>
+          <CardList>
+            <Toggle title="This is for my child" subtitle="You’ll see their fees and attendance as a parent" value={forChild} onChange={setForChild} />
+          </CardList>
+          <Field
+            label={forChild ? 'Child’s full name' : 'Your full name'}
+            placeholder={forChild ? 'Ananya Rao' : (profile?.full_name ?? '')}
+            value={name}
+            onChangeText={setName}
+            maxLength={80}
+          />
+          {academy.batches.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Text variant="caption">Batch</Text>
+              {academy.batches.map((b) => (
                 <OptionRow
                   key={b.id}
-                  icon="calendar"
                   title={b.name}
-                  description={`${formatDays(b.days)} · ${formatTime(b.start_time)} – ${formatTime(b.end_time)} · ${formatRupees(b.monthly_fee)}/month`}
+                  description={`${formatDays(b.days)} · ${formatTime(b.start_time)}–${formatTime(b.end_time)}${b.monthly_fee ? ` · ${formatRupees(b.monthly_fee)}/month` : ''}`}
                   selected={batchId === b.id}
                   onPress={() => setBatchId(b.id)}
                 />
-              ))
-            )}
-          </View>
-
-          <Field
-            label={forChild ? "Child's full name" : 'Your full name'}
-            placeholder={forChild ? 'Aarav Sharma' : 'Priya Sharma'}
-            value={name}
-            onChangeText={setName}
-          />
-
+              ))}
+            </View>
+          )}
           {!forChild && (
-            <View style={{ gap: 12 }}>
-              <Text variant="label">Parent or guardian (optional)</Text>
-              <Text muted variant="small">
-                They’ll see your attendance and fees when they sign in to StudioPass with this number.
-              </Text>
-              <Field label="Parent's name" placeholder="Sunita Sharma" value={parentName} onChangeText={setParentName} />
+            <>
+              <Field label="Parent’s name (optional)" value={parentName} onChangeText={setParentName} maxLength={80} />
               <Field
-                label="Parent's mobile number"
-                placeholder="98765 43210"
+                label="Parent’s mobile (optional)"
+                prefix="+91"
                 keyboardType="phone-pad"
                 value={parentPhone}
                 onChangeText={setParentPhone}
+                hint="Under 18? Your parent gets fee and attendance alerts"
               />
-            </View>
+            </>
           )}
-          <ErrorBox message={error} />
-        </Screen>
+        </>
       )}
-    </>
+    </Screen>
   );
 }

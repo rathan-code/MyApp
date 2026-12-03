@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { useMenu } from '@/components/app-menu';
+import { useUnread } from '@/components/alerts';
 import { EmptyState, ErrorBox, IconTile, List, ListItem, Loading, Notice, Screen, Section, Text, useColors, type IconName } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { formatClock, formatDate, istNow } from '@/lib/attendance';
@@ -16,6 +16,15 @@ const KIND: Record<string, { icon: IconName; tone: 'accent' | 'success' | 'warni
   join_request: { icon: 'person-add', tone: 'accent' },
   decision: { icon: 'checkmark-circle', tone: 'success' },
   class: { icon: 'calendar', tone: 'warning' },
+  checkin: { icon: 'qr-code', tone: 'success' },
+  checkout: { icon: 'exit-outline', tone: 'info' },
+  fee: { icon: 'card', tone: 'warning' },
+  payment: { icon: 'receipt', tone: 'success' },
+  payment_check: { icon: 'phone-portrait-outline', tone: 'info' },
+  notice: { icon: 'megaphone', tone: 'accent' },
+  note: { icon: 'chatbox-ellipses', tone: 'accent' },
+  lead: { icon: 'sparkles', tone: 'accent' },
+  practice: { icon: 'musical-notes', tone: 'accent' },
 };
 
 function istDate(iso: string) {
@@ -24,7 +33,7 @@ function istDate(iso: string) {
 
 export default function Notifications() {
   const { session } = useAuth();
-  const { refreshUnread } = useMenu();
+  const { refreshUnread } = useUnread();
   const c = useColors();
   const uid = session!.user.id;
 
@@ -65,7 +74,7 @@ export default function Notifications() {
         <EmptyState
           icon="notifications-outline"
           title="You’re all caught up"
-          text="Missed classes, leave, join requests and cancelled classes will show up here."
+          text="Fee reminders, payments, check-ins, missed classes and notices from your academy show up here."
         />
       ) : (
         groups.map((g) => (

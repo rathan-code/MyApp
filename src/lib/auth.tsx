@@ -26,7 +26,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     const { data } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, primary_role')
+      .select('id, full_name, phone, primary_role, language, notify_fees, notify_class')
       .eq('id', userId)
       .maybeSingle();
     setProfile(data ?? null);

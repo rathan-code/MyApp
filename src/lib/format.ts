@@ -1,3 +1,5 @@
+import type { AcademyKind } from './types';
+
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /** [1, 3, 5] -> "Mon, Wed, Fri" (week starts Monday) */
@@ -54,3 +56,14 @@ export function normalizeIndianPhone(input: string): string | null {
   if (!/^[6-9]\d{9}$/.test(d)) return null;
   return '+91' + d;
 }
+
+export const KIND_OPTIONS: { value: AcademyKind; label: string }[] = [
+  { value: 'dance', label: 'Dance' },
+  { value: 'fitness', label: 'Gym / fitness' },
+  { value: 'yoga', label: 'Yoga' },
+  { value: 'martial_arts', label: 'Martial arts' },
+  { value: 'music', label: 'Music' },
+  { value: 'swimming', label: 'Swimming' },
+  { value: 'tuition', label: 'Tuition' },
+  { value: 'other', label: 'Other' },
+];
