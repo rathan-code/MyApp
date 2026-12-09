@@ -95,4 +95,4 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
   - Supabase advisors: only expected warnings (security definer RPCs check permissions inside; anon allowed for the public booking RPCs).
 - Not possible yet: Google login (no OAuth set up), card/netbanking/AutoPay (no payment gateway; UPI deep link only), automatic WhatsApp sending (needs WhatsApp Business API; app opens WhatsApp with the text), full Telugu/Hindi translation.
 - Next: test QR check-in and UPI payment on a real phone in Expo Go; Expo account + EAS development build for real push; choose payment gateway (KYC decision) and build it in test mode; translate remaining screens; clean test data before the pilot.
-- 2026-12-09: Added the Android APK GitHub Action (Releases). First build: tag `v1.0.0`.
+- 2026-12-09: Added the Android APK GitHub Action (Releases). Cloud sessions can push branches but not tags, so start builds from the Actions tab (Run workflow, version e.g. v1.0.0).
