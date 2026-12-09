@@ -6,6 +6,7 @@ Android app (also runs on iPhone and web) built with Expo / React Native.
 - Install packages: `npm install`
 - Start: `npx expo start`, then scan the QR code with the Expo Go app on an Android phone (same Wi-Fi)
 - Web preview: `npx expo start --web` (opens at http://localhost:8081)
+- Android APK: GitHub Action `.github/workflows/android-apk.yml` builds a release APK and attaches it to a GitHub Release. Run it from GitHub -> Actions -> "Android APK" -> Run workflow, or push a tag like `v1.0.1`. Package id `com.studiopass.app`; signed with the template debug keystore (fine for testing/sideloading, needs a real upload key before the Play Store). Bump `android.versionCode` in app.json for each new APK so phones accept it as an update.
 - Cloud (claude.ai/code) sessions: use the personal environment "MyApp" (allows mdqyopwdrvysiuxaiztg.supabase.co). Metro there does not hot-reload: restart `npx expo start --web --clear` after each change.
 
 ## Project layout
@@ -94,3 +95,4 @@ Fee collection + attendance app for dance studios first (later gyms, tuition, tr
   - Supabase advisors: only expected warnings (security definer RPCs check permissions inside; anon allowed for the public booking RPCs).
 - Not possible yet: Google login (no OAuth set up), card/netbanking/AutoPay (no payment gateway; UPI deep link only), automatic WhatsApp sending (needs WhatsApp Business API; app opens WhatsApp with the text), full Telugu/Hindi translation.
 - Next: test QR check-in and UPI payment on a real phone in Expo Go; Expo account + EAS development build for real push; choose payment gateway (KYC decision) and build it in test mode; translate remaining screens; clean test data before the pilot.
+- 2026-12-09: Added the Android APK GitHub Action (Releases). First build: tag `v1.0.0`.

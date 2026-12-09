@@ -1,0 +1,84 @@
+# Builds an installable Android APK and attaches it to a GitHub Release.
+# Run it from GitHub -> Actions -> "Android APK" -> Run workflow,
+# or push a tag like v1.0.1.
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release name, e.g. v1.0.1 (leave empty for an automatic test build name)"
+        required: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Public client settings (the publishable key is meant to ship inside the app).
+      # Repository secrets with the same names override these.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || 'https://mdqyopwdrvysiuxaiztg.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_Oh2xXiQFBH8uShjPiJasog_ruv3L5o1' }}
+      NODE_ENV: production
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK
+        working-directory: android
+        # arm64 only: fits almost every Android phone from the last 7+ years and keeps the file small
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Name the release
+        id: meta
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="${{ github.event.inputs.version }}"
+          else
+            TAG="build-$(date -u +%Y%m%d)-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/release/app-release.apk "StudioPass-$TAG.apk"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: StudioPass ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: StudioPass-${{ steps.meta.outputs.tag }}.apk
+          body: |
+            Android test build of StudioPass.
+
+            **Install:** open this page on your Android phone, tap the `.apk` file below, then allow "Install unknown apps" for your browser when asked.
+
+            Built from commit ${{ github.sha }}.
